@@ -1,4 +1,4 @@
-# DynamicVRTemplate — 시팅 벅 위 VR 주행 (UE 5.7.4 + Meta Quest 3)
+# DynamicVRTemplate — 시팅 벅 위 VR 주행 (UE 5.8.4 + Meta Quest 3)
 
 참가자가 실물 시팅 벅(휠·가속·브레이크 페달)에 앉아 VR 속 차를 몰며 앞쪽 hood를 본다. 차 디자인과 차마다 있는 hood 변형을 Play 중에 바꾼다. 관전자는 PC 화면(spectator)으로, 진행자는 따로 뜨는 진행자 창으로 본다.
 
@@ -61,7 +61,7 @@
 
 ## 빌드·환경
 
-- UE 5.7.4 (`C:\Program Files\Epic Games\UE_5.7`), C++ 모듈 `DynamicVRTemplate`. 빌드: `Engine/Build/BatchFiles/Build.bat DynamicVRTemplateEditor Win64 Development -Project=<절대경로>\DynamicVRTemplate.uproject`
-- **Meta XR 1.205.0(`Plugins/MetaXR/`)은 git에 없다.** 클론한 뒤 직접 복사한다(README). OculusXR API는 기억이 아니라 그 폴더의 헤더로 확인한다.
+- UE 5.8.4 (`C:\Program Files\Epic Games\UE_5.8`), C++ 모듈 `DynamicVRTemplate`. 빌드: `Engine/Build/BatchFiles/Build.bat DynamicVRTemplateEditor Win64 Development -Project=<절대경로>\DynamicVRTemplate.uproject`
+- **Meta XR 1.209.0(`Plugins/MetaXR/`, 5.8용)은 git에 없다.** 클론한 뒤 직접 복사한다(README). OculusXR API는 기억이 아니라 그 폴더의 헤더로 확인한다.
 - 에디터는 `.uasset`을 잠근다. git 브랜치 전환·머지·C++ 리빌드 전에 Unreal Editor를 닫는다.
-- **에디터 작업(레벨·에셋·배치)은 에이전트가 MCP로 직접 한다.** 에디터 MCP 플러그인 `Plugins/McpAutomationBridge`·`Plugins/UnrealAgent`는 vBoR에서 복사한 로컬 도구다(git 밖). 연결·순서·하지 않는 것은 [Docs/Agent-Workflow.md](Docs/Agent-Workflow.md) §2.8. 이 프로젝트의 코드·에셋은 이 플러그인을 참조하지 않는다.
+- **에디터 작업(레벨·에셋·배치)은 에이전트가 MCP로 직접 한다.** 에디터 MCP는 엔진에 든 Epic 공식 `ModelContextProtocol`(Experimental)과 `EditorToolset`·`AutomationTestToolset`이다(`.uproject`에서 에디터 전용으로 켬). 연결·순서·하지 않는 것은 [Docs/Agent-Workflow.md](Docs/Agent-Workflow.md) §2.8. 이 프로젝트의 코드·에셋은 이 플러그인을 참조하지 않는다.

@@ -104,6 +104,8 @@ Plugins/UnrealAgent/
 Plugins/McpAutomationBridge/
 .unrealagent/
 .codex/config.toml
+.mcp.json
+_DisabledPlugins/
 
 # Site-only assets (e.g. the company road map). Not for this public repo.
 Content/Local/

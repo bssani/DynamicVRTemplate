@@ -28,12 +28,12 @@ Codex·Claude·사용자가 이 리포에서 어떻게 일하는지 적는다. �
 
 - AGENTS.md·CLAUDE.md, [Plan.md](Plan.md), 해당 명세를 읽는다.
 - 에디터가 켜져 있는지: `tasklist /FI "IMAGENAME eq UnrealEditor.exe"`. **켜져 있으면 빌드·브랜치 전환·머지를 하지 않는다.**
-- 엔진: `C:\Program Files\Epic Games\UE_5.7` (5.7.4).
+- 엔진: `C:\Program Files\Epic Games\UE_5.8` (5.8.4).
 - `Plugins/MetaXR`가 있는지(git에 없다, README "Setup").
 
 ### 2.2 API는 기억이 아니라 소스로
 
-- 플러그인 API는 `Plugins/` 아래 헤더, 애매하면 `.cpp`까지. 엔진 API는 `UE_5.7/Engine/Source/`.
+- 플러그인 API는 `Plugins/` 아래 헤더, 애매하면 `.cpp`까지. 엔진 API는 `UE_5.8/Engine/Source/`.
 - 근거는 `경로:줄`로 남긴다. 명세·커밋 보고·리뷰 모두.
 - 이름·주석을 믿지 않는다(예: MetaXR 새끼손가락 키 문자열은 `Pink`, vBoR 조사 기록).
 
@@ -42,7 +42,7 @@ Codex·Claude·사용자가 이 리포에서 어떻게 일하는지 적는다. �
 에디터를 닫고 백그라운드로 실행한다.
 
 ```
-"C:\Program Files\Epic Games\UE_5.7\Engine\Build\BatchFiles\Build.bat" DynamicVRTemplateEditor Win64 Development -Project="C:\Git\DynamicVRTemplate\DynamicVRTemplate.uproject" -WaitMutex
+"C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" DynamicVRTemplateEditor Win64 Development -Project="C:\Git\DynamicVRTemplate\DynamicVRTemplate.uproject" -WaitMutex
 ```
 
 - 통과 기준: `Result: Succeeded`, 로그에 `warning`·`error` 0(UHT 인자 `-WarningsAsErrors`는 제외).
@@ -78,33 +78,32 @@ UnrealEditor-Cmd.exe "C:\Git\DynamicVRTemplate\DynamicVRTemplate.uproject" -Exec
 - Meta XR Project Setup Tool, 대화상자 응답 등 GUI만 되는 일
 - 레벨·에셋 편집은 이제 에이전트가 MCP로 한다(§2.8, 사용자 2026-11-23)
 
-### 2.8 에디터 MCP (2026-11-24, vBoR `Plugins/`에서 복사, 사용자 요청)
+### 2.8 에디터 MCP — Epic 공식 (2026-12-02, UE 5.8로 올리며 바꿈, 사용자 요청)
 
-**플러그인(로컬, git 밖):** vBoR과 같은 두 개를 복사해 쓴다. Intermediate·Binaries는 빼고 복사해 이 프로젝트에서 다시 빌드한다(vBoR처럼 심볼릭 링크로 두 프로젝트가 Binaries를 나눠 쓰지 않게).
+**플러그인(엔진 내장, `.uproject`에서 에디터 전용으로 켬):** `ModelContextProtocol`(서버), `EditorToolset`(Actor·Blueprint·asset·scene·object·static mesh 등), `AutomationTestToolset`(시험 찾기·실행). 모두 Experimental이고 `ModelContextProtocol`은 `NoRedist`라 `TargetAllowList: Editor`로만 켠다(패키지에 들어가지 않음).
 
-```
-robocopy C:\Git\vBoR\Plugins\McpAutomationBridge Plugins\McpAutomationBridge /E /XD Intermediate Binaries .git
-robocopy C:\Git\vBoR\Plugins\UnrealAgent Plugins\UnrealAgent /E /XD Intermediate Binaries .git
-robocopy C:\Git\vBoR\.unrealagent .unrealagent /E
-```
+**서버 켜기(로컬, git 밖):** 둘 중 하나.
 
-**MCP 서버 켜기(로컬 설정, git 밖):** `Saved/Config/WindowsEditor/Game.ini`
+- 에디터 명령줄 `-ModelContextProtocolStartServer`
+- `Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini`:
 
 ```
-[/Script/McpAutomationBridge.McpAutomationBridgeSettings]
-bEnableNativeMCP=True
+[/Script/ModelContextProtocolEngine.ModelContextProtocolSettings]
+bAutoStartServer=True
 ```
 
-- 이것이 없으면 브리지는 8090/8091만 열고 `http://127.0.0.1:3000/mcp`는 뜨지 않는다(ReachStudy 2026-11-23).
-- 에디터를 띄우면 약 10 s 뒤 :3000이 열린다. 토큰은 `Saved/MCP/capability-token` — 비밀번호처럼 다룬다(어디에도 붙여 넣지 않음).
-- 이 리포에는 Claude Code MCP 등록이 없다. Claude는 HTTP로 직접 부른다(`initialize` → 세션 ID → `tools/call` 도구 `unreal`, 헤더 `X-MCP-Capability-Token`). 등록하려면 vBoR Agent-Workflow §2.10의 proxy 방식에 `UE_PROJECT_PATH=C:/Git/DynamicVRTemplate`.
-- 도구는 `unreal` 하나: `search` → `describe` → `execute`. 에셋 복제·mesh collision 같은 기능은 `describe`가 주는 `consentGrant`(일회용 nonce)를 그대로 돌려줘야 실행된다.
+- 주소 `http://127.0.0.1:8000/mcp`(포트는 같은 설정의 `ServerPortNumber` 또는 `-ModelContextProtocolPort=N`). 토큰 없음, localhost만 받는다.
+- Claude Code 등록: 리포 루트 `.mcp.json`(git 무시). 에디터 콘솔 `ModelContextProtocol.GenerateClientConfig ClaudeCode`가 만든다(서버 이름 `unreal-mcp`). 등록하지 않아도 HTTP로 부를 수 있다(`initialize` → 응답 헤더 `Mcp-Session-Id` → `tools/call`).
+- 도구는 셋: `list_toolsets` → `describe_toolset` → `call_tool`(`toolset_name` + **접두어 없는** `tool_name` + `arguments`). 스키마의 `required` 칸은 기본값이 있어도 빈 값으로 넣어야 한다(예: `find_actors`에 `name`·`tag`·`collision_channels`).
+- 시험: `AutomationTestToolset`의 `DiscoverTests` → `RunTestsByFilter`(`DynamicVRTemplate`). 2026-12-02 확인: 49개 통과.
 
-**순서:** 코드 단계(에디터 닫힘: 빌드·시험) → 에디터 단계(에디터 열림: MCP로 만들고 `manage_level.save`·`control_editor.save_all`) → 확인(속성 읽기·스크린샷, 필요하면 PIE `control_editor.play`) → **에디터 닫기**(`taskkill /PID`, 저장했으므로 잃을 것 없음) → `git status`.
+**옛 vBoR 플러그인(`McpAutomationBridge`·`UnrealAgent`):** UE 5.7용이라 5.8에서 `UnrealAgent`가 컴파일되지 않는다(`IWebBrowserWindow::SetParentDockTab` 없음). 로컬에서 `_DisabledPlugins/`(git 무시)로 옮겨 두었다. 쓰지 않는다.
+
+**순서:** 코드 단계(에디터 닫힘: 빌드·시험) → 에디터 단계(에디터 열림: MCP로 만들고 `SceneTools.save_actor`·저장) → 확인(속성 읽기, 필요하면 PIE) → **에디터 닫기**(`taskkill /PID`, 저장했으므로 잃을 것 없음) → `git status`.
 
 **하지 않는 것:** 사용자가 연 에디터에 쓰기(열려 있으면 멈추고 보고), 에셋 삭제·이름 바꾸기, 사용자 레벨 수정(명세가 허락한 경우 빼고), `Config/*.ini` 변경, MCP Python·콘솔로 이 금지를 우회하기.
 
-**확인한 것(ReachStudy 2026-11-23):** PIE에서 헤드셋이 없으면 `LogHMD: GetCurrentInteractionProfile ... session is null` 경고가 프레임마다 난다 — 잡음. 헤드셋 없는 PIE 카메라는 바닥 높이(Stage 원점)라 화면이 거의 비어 보인다. 배치 확인은 에디터 뷰포트 스크린샷(`control_editor.screenshot`에 `location`·`rotation`)으로 한다.
+**확인한 것(ReachStudy 2026-11-23):** PIE에서 헤드셋이 없으면 `LogHMD: GetCurrentInteractionProfile ... session is null` 경고가 프레임마다 난다 — 잡음. 헤드셋 없는 PIE 카메라는 바닥 높이(Stage 원점)라 화면이 거의 비어 보인다. 배치 확인은 MCP로 속성·transform을 읽는다(공식 toolset의 화면 캡처는 아직 확인 안 함).
 
 ## 3. 기록 체계
 

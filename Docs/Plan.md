@@ -19,7 +19,7 @@
 | D-07 | **관전(spectator) 화면** | PC 모니터에 참가자 시야 + 지금 **차 이름**과 **hood 변형 이름**만(사용자 2026-11-24 Q-05). 경로는 AI_Driving·vBoR P5h/P5k 방식(Slate → 렌더 타깃 → `ISpectatorScreenController` `TexturePlusEye`, 뷰포트에 올리지 않음 — 올리면 헤드셋에만 간다, AI_Driving `README.md`). 배치는 vBoR P5k(시야 4:3 왼쪽, 오른쪽 칸) |
 | D-08 | **진행자(operator) 창** | vBoR P5i 방식의 따로 뜨는 OS 창(`SWindow`) + 에디터 툴바 버튼(P5j). 버튼 = 키보드와 같은 명령. 내용은 §5 |
 | D-09 | **이 리포 = 기능만, 맵은 회사 PC에서** | 사용자가 이 프로젝트를 회사 PC로 옮겨 회사 평지 도로 맵과 CAD를 붙인다(사용자 2026-11-24 Q-02). 리포에는 기능 시험용 단순 평지 맵과 샘플 차만 둔다(샘플 차 에셋은 Epic Vehicle 템플릿, 리포에 올림 — 사용자 2026-11-24, [S1](Specs/S1-drive-rig.md) D11). 회사 쪽 에셋은 `Content/CAD/`·`Content/Local/`(git 밖) |
-| D-10 | **프로젝트** | `C:\Git\DynamicVRTemplate`, GitHub `bssani/DynamicVRTemplate` **public**. UE 5.7.4, Meta XR 1.205.0(git 밖), 에디터 MCP 플러그인은 vBoR `Plugins/`에서 복사(git 밖) |
+| D-10 | **프로젝트** | `C:\Git\DynamicVRTemplate`, GitHub `bssani/DynamicVRTemplate` **public**. UE 5.8.4, Meta XR 1.209.0(git 밖), 에디터 MCP는 엔진 내장 Epic `ModelContextProtocol`(2026-12-02, 사용자 요청) |
 | D-11 | **작업 방식 = vBoR·ReachStudy와 같음** | Claude 명세·리뷰, Codex 앱 구현. 아주 작은 일은 Claude가 직접 |
 | D-12 | **주 콘텐츠는 hood가 주행 중 어떻게 보이느냐** | 주행은 수단이다(사용자 2026-11-24). 주행 감각·차량 튜닝·속도 표시에 일을 들이지 않는다. Chaos 차량은 템플릿 기본값에서 시작하고, 흔들림·멀미가 hood 보기를 방해할 때만 손본다 |
 | D-13 | **차량 Reset = 가까운 reset point로, 페이드** | 차가 박거나 길을 벗어나면 진행자가 Reset한다(키 `Backspace` + 진행자 창 버튼). 레벨에 놓은 reset point Actor(화살표 = 차 방향) 중 **차에서 가장 가까운 곳**으로 옮긴다. 하나도 없으면 Play 시작 때 차의 자리로. 순서: 검게 페이드 아웃 → 이동·속도 0 → 페이드 인(`PlayerCameraManager::StartCameraFade`, AI_Driving `AI_DrivingPawn.cpp:595-640`의 즉시 검게 → 페이드 인을 아웃·인으로). **AI_Driving과 달리 recenter하지 않는다**(정렬이 깨짐). VR Pawn은 차에 붙어 있어 같이 옮겨진다. 페이드는 글이 아니므로 D-06에 걸리지 않는다. 자동 충돌 감지 없음 |
@@ -105,3 +105,4 @@
 - 2026-11-24 — S5·S6 명세 작성(사용자 요청, 미리). S5: vBoR P5h/P5k 경로·배치(시야 4:3 + 오른쪽 칸, `bDrawEyeFirst` 거짓), 칸은 차·hood 이름만, 차가 있는 주행 레벨에서만. S6: vBoR P5i/P5j 창·툴바, **창이 초점을 가져가지 않음**(벅 RawInput이 Slate 초점을 따라가 운전이 끊길 수 있음), 판정 함수를 명령과 공용, hood도 목록 선택. S1 R1-2 FBX 원본 삭제(사용자). S4 Q4-1 답: `L_Calibrate`에 차량은 두고 `Cars`는 비움.
 - 2026-11-24 — S4 Q4-2(사용자): 정렬 레벨에서 키트가 G~H 사이에 보이는 정렬점 번호 1–4는 D-06 예외(설치 담당자용, 키트 수정 없음). AGENTS.md에도 적음.
 - 2026-11-24 — S4 Q4-3(Codex): 저장값 없는 PIE에서는 키트가 로그·Pawn 검사를 하지 않음(조기 반환) → §5를 MCP 상태 읽기로, Pawn 조건은 새 시험 E11.
+- 2026-12-02 — UE 5.8.4로 올림(사용자 요청, Claude). Meta XR 1.209.0(5.8용, 로컬). Target `BuildSettingsVersion.V7`·`IncludeOrderVersion Unreal5_8`. 에디터 MCP를 Epic 공식 `ModelContextProtocol` + `EditorToolset`·`AutomationTestToolset`(에디터 전용)으로 바꿈, vBoR 플러그인은 5.8에서 컴파일 안 돼 로컬에서 뺌. 에디터 빌드 성공(경고는 MetaXR 안의 deprecation뿐), MCP로 `DynamicVRTemplate.*` 49개 통과. Quest 3 시험은 그대로 `not-tested`.
