@@ -1,4 +1,4 @@
-# DynamicVRTemplate — 시팅 벅 위 VR 주행 (UE 5.7.4 + Meta Quest 3)
+# DynamicVRTemplate — 시팅 벅 위 VR 주행 (UE 5.8.4 + Meta Quest 3)
 
 참가자가 실물 시팅 벅(휠·가속·브레이크 페달)에 앉아 VR 속 차를 몰며 앞쪽 hood를 본다. 차 디자인과 차마다 있는 hood 변형을 Play 중에 바꾼다. 관전자는 PC 화면(spectator)으로, 진행자는 따로 뜨는 진행자 창으로 본다.
 
@@ -42,8 +42,7 @@
 - **모든 차의 SgRP(힙 포인트)와 주행 특성은 같다.** 다른 것은 차체 디자인과 hood다(D-02). 그래서 차 교체·hood 교체는 **같은 레벨, 같은 차량 Actor 안에서 보이는 mesh만 바꾼다.** 물리·정렬·눈 위치는 그대로다. 주행 중에도 바꿀 수 있다.
 - **헤드셋 안에는 어떤 메시지도 보이지 않는다**(사용자 2026-11-24). 디버그·경고·안내 글을 VR 화면에 쓰지 않는다(`AddOnScreenDebugMessage`·`AddToViewport`·`PrintString` 금지, 화면 메시지는 꺼 둔다). 관전 UI는 spectator screen으로만(모니터에만 보이는 경로, D-07), 진행자 UI는 따로 뜨는 OS 창으로만(D-08). 알림은 `UE_LOG`로. **예외 하나(사용자 2026-11-24):** 정렬 레벨 `L_Calibrate`에서 VRCalibrationKit 정렬 도구가 G~H 사이에 보이는 정렬점 번호 1–4(설치 담당자용, S4 D6). 주행 레벨에는 예외가 없다.
 - **Buck 정렬은 설치 때 한 번이다.** 마커는 벅의 고정된 곳에 붙인다(D-01). 차를 바꿔도 다시 맞추지 않는다. 정렬은 VRCalibrationKit 플러그인으로 한다.
-- **손이 휠에 붙는 것은 표현이다.** 손이 휠 테두리 가까이 오면 휠에 붙은 고정 포즈 손을 보이고, 멀어지면 추적 손을 보인다(D-05). 휠을 돌리는 것은 실물 휠 입력이지 가상 손이 아니다. 추적이 끊기면 잡은 상태를 유지한다(주먹이 손을 가림).
-- **휠 손 붙는 범위는 에디터 뷰포트에서 보이고 Play 중에는 숨긴다**(D-05).
+- **손은 추적 손만 보인다. 휠에 붙는 손은 없다**(D-05, 사용자 2026-12-03). 참가자는 실물 휠을 잡고, 가상 휠은 벅 휠 입력으로 돈다. 추적이 끊기면 손을 숨긴다.
 
 ## 구조 원칙
 
@@ -61,7 +60,7 @@
 
 ## 빌드·환경
 
-- UE 5.7.4 (`C:\Program Files\Epic Games\UE_5.7`), C++ 모듈 `DynamicVRTemplate`. 빌드: `Engine/Build/BatchFiles/Build.bat DynamicVRTemplateEditor Win64 Development -Project=<절대경로>\DynamicVRTemplate.uproject`
-- **Meta XR 1.205.0(`Plugins/MetaXR/`)은 git에 없다.** 클론한 뒤 직접 복사한다(README). OculusXR API는 기억이 아니라 그 폴더의 헤더로 확인한다.
+- UE 5.8.4 (`C:\Program Files\Epic Games\UE_5.8`), C++ 모듈 `DynamicVRTemplate`. 빌드: `Engine/Build/BatchFiles/Build.bat DynamicVRTemplateEditor Win64 Development -Project=<절대경로>\DynamicVRTemplate.uproject`
+- **Meta XR 1.209.0(`Plugins/MetaXR/`, 5.8용)은 git에 없다.** 클론한 뒤 직접 복사한다(README). OculusXR API는 기억이 아니라 그 폴더의 헤더로 확인한다.
 - 에디터는 `.uasset`을 잠근다. git 브랜치 전환·머지·C++ 리빌드 전에 Unreal Editor를 닫는다.
-- **에디터 작업(레벨·에셋·배치)은 에이전트가 MCP로 직접 한다.** 에디터 MCP 플러그인 `Plugins/McpAutomationBridge`·`Plugins/UnrealAgent`는 vBoR에서 복사한 로컬 도구다(git 밖). 연결·순서·하지 않는 것은 [Docs/Agent-Workflow.md](Docs/Agent-Workflow.md) §2.8. 이 프로젝트의 코드·에셋은 이 플러그인을 참조하지 않는다.
+- **에디터 작업(레벨·에셋·배치)은 에이전트가 MCP로 직접 한다.** 에디터 MCP는 엔진에 든 Epic 공식 `ModelContextProtocol`(Experimental)과 `EditorToolset`·`AutomationTestToolset`이다(`.uproject`에서 에디터 전용으로 켬). 연결·순서·하지 않는 것은 [Docs/Agent-Workflow.md](Docs/Agent-Workflow.md) §2.8. 이 프로젝트의 코드·에셋은 이 플러그인을 참조하지 않는다.
