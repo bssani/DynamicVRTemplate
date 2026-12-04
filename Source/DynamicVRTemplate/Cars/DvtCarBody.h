@@ -21,12 +21,6 @@ public:
     TObjectPtr<UStaticMesh> SteeringWheelMesh;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Cars|Wheel")
     FTransform SteeringWheelMeshTransform;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Cars|Wheel", meta=(Units="cm", ClampMin="0"))
-    float RimRadiusCm = 18;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Cars|Wheel")
-    FTransform LeftGripHandTransform;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Cars|Wheel")
-    FTransform RightGripHandTransform;
 
     void PrepareForSelection();
     void ApplyHood(int32 Index);

@@ -1,7 +1,7 @@
 #include "Operator/DvtOperatorModel.h"
 #include "Drive/DvtPlayerController.h"
 #include "Drive/DvtVehicle.h"
-#include "Grip/DvtSteeringGripComponent.h"
+#include "Drive/DvtVRPawn.h"
 #include "VRCalAlignmentComponent.h"
 #include "Engine/World.h"
 
@@ -77,10 +77,9 @@ FString DvtOperator::AlignmentText(bool bPresent, bool bApplied, bool bNeedsChec
     return Text;
 }
 
-FString DvtOperator::HandText(bool bAvailable, bool bTracked, bool bGripped)
+FString DvtOperator::HandText(bool bAvailable, bool bTracked)
 {
-    return FString(bAvailable ? bTracked ? TEXT("Tracked") : TEXT("Not tracked") : TEXT("Hand tracking off"))
-        + TEXT(" \u00b7 ") + (bGripped ? TEXT("On wheel") : TEXT("Off wheel"));
+    return bAvailable ? bTracked ? TEXT("Tracked") : TEXT("Not tracked") : TEXT("Hand tracking off");
 }
 
 FStatus DvtOperator::ReadStatus(const ADvtPlayerController* Controller)
@@ -97,11 +96,10 @@ FStatus DvtOperator::ReadStatus(const ADvtPlayerController* Controller)
     Status.bNeedsCheck = IsValid(Alignment) && Alignment->State == EVRCalAlignmentState::NeedsCheck;
     Status.Alignment = AlignmentText(IsValid(Alignment), Status.bApplied, Status.bNeedsCheck,
         IsValid(Alignment) ? Alignment->Reason : FString(), IsValid(Alignment) && Alignment->IsFindingAnchor());
-    const auto* Grip = Vehicle->SteeringGrip.Get();
-    const auto Hand = [Grip](EControllerHand Side)
+    const auto* Pawn = Cast<ADvtVRPawn>(Controller->GetPawn());
+    const auto Hand = [Pawn](EControllerHand Side)
     {
-        return HandText(IsValid(Grip) && Grip->IsHandTrackingAvailable(), IsValid(Grip) && Grip->IsHandTracked(Side),
-            IsValid(Grip) && Grip->GetGrip(Side) == EDvtHandGrip::Gripped);
+        return HandText(IsValid(Pawn) && Pawn->IsHandTrackingAvailable(), IsValid(Pawn) && Pawn->IsHandTracked(Side));
     };
     Status.LeftHand = Hand(EControllerHand::Left); Status.RightHand = Hand(EControllerHand::Right);
     return Status;

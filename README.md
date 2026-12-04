@@ -32,9 +32,11 @@ Create a Blueprint with `ADvtCarBody` as its parent. Add body meshes under its r
 
 For each hood option, add a `DvtHoodVariantComponent` and attach its meshes beneath it. Set its `DisplayName` and `SortOrder`. Hood indices follow ascending `SortOrder`, then case-sensitive component name for ties. A car may have no hood variants. The sample cars have three and two hood options. Parts that were authored with visibility disabled stay hidden when their car or hood is selected.
 
-Set each car's `SteeringWheelMesh`, `SteeringWheelMeshTransform`, `RimRadiusCm`, `LeftGripHandTransform`, and `RightGripHandTransform`. Wheel and hand transforms are relative to the vehicle's fixed `SteeringWheelPivot`; keep that pivot at the buck wheel position. If a CAD wheel mesh uses the car origin as its pivot, use `SteeringWheelMeshTransform` to offset it into the wheel pivot frame before it rotates. An empty wheel mesh hides the wheel. Enter and release distances remain shared settings on `SteeringGrip`.
+Set each car's `SteeringWheelMesh` and `SteeringWheelMeshTransform`. The wheel transform is relative to the vehicle's fixed `SteeringWheelPivot`; keep that pivot at the buck wheel position. If a CAD wheel mesh uses the car origin as its pivot, use `SteeringWheelMeshTransform` to offset it into the wheel pivot frame before it rotates. An empty wheel mesh hides the wheel. Set the vehicle's `SteeringLockToLockDegrees` to the physical buck wheel's actual lock-to-lock angle in degrees.
 
-During Play, PageUp / PageDown select the previous / next car; [ / ] select the previous / next hood. Relative commands wrap around and have separate car and hood cooldowns (default 0.5 s). Direct `SelectCar(index)` and `SelectHood(index)` commands bypass cooldowns. Repeating the current index does nothing. A car switch retains the requested hood index, displaying the last available hood if the new car has fewer; returning to the original car restores the requested index. Selection only changes visuals, wheel mesh, and hand placement, including while driving. Quest 3 + buck validation is T-03 and remains `not-tested`.
+Hands follow tracked wrist positions independently of car selection and disappear when tracking is lost. The VR Pawn's `TrackedHandRotationOffset` adjusts hand mesh rotation in degrees. Gripping the physical wheel can obscure optical tracking and hide the hands (T-02, `not-tested`).
+
+During Play, PageUp / PageDown select the previous / next car; [ / ] select the previous / next hood. Relative commands wrap around and have separate car and hood cooldowns (default 0.5 s). Direct `SelectCar(index)` and `SelectHood(index)` commands bypass cooldowns. Repeating the current index does nothing. A car switch retains the requested hood index, displaying the last available hood if the new car has fewer; returning to the original car restores the requested index. Selection only changes visuals and wheel mesh, including while driving. Quest 3 + buck validation is T-03 and remains `not-tested`.
 
 ## Buck alignment
 
@@ -88,7 +90,7 @@ In Windows Display settings, extend the desktop to the spectator monitor, then m
 
 ## Operator window
 
-Play a driving level such as `L_DriveTest` to open the separate **DynamicVRTemplate Operator** PC window. It shows the current car and hood, alignment state and reason, anchor discovery, and each hand's tracking and wheel grip state. The calibration level does not open this window. It never draws text inside the headset.
+Play a driving level such as `L_DriveTest` to open the separate **DynamicVRTemplate Operator** PC window. It shows the current car and hood, alignment state and reason, anchor discovery, and each hand's tracking state (`Tracked`, `Not tracked`, or `Hand tracking off`). The calibration level does not open this window. It never draws text inside the headset.
 
 The editor Play toolbar's **Operator** button brings the window forward, restores it after minimizing, or reopens it after Alt+F4. Stop Play to close it. Its position and client size are remembered for the next Play in the same editor session. Resize the window and scroll to reach all panels.
 

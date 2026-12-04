@@ -7,7 +7,7 @@
 #include "Drive/DvtVehicle.h"
 #include "Cars/DvtCarBody.h"
 #include "Cars/DvtHoodVariantComponent.h"
-#include "Grip/DvtSteeringGripComponent.h"
+#include "Tests/DvtTrackedHandTestAccess.h"
 #include "UI/DvtUiStyle.h"
 #include "VRCalAlignmentComponent.h"
 #include "Engine/Engine.h"
@@ -33,8 +33,6 @@ struct FDvtOperatorTestAccess
     static void Focus(UDvtOperatorSubsystem* S, TFunction<void()> Fn) { S->RestoreFocusForTest = MoveTemp(Fn); }
     static bool HasWindow(UDvtOperatorSubsystem* S) { return S->Window.IsValid(); }
     static TSharedRef<SWindow> MakeWindow(UDvtOperatorSubsystem* S) { return S->MakeWindow(); }
-    static void Sample(UDvtSteeringGripComponent* G, EControllerHand H, bool Available, bool Tracked, float Distance)
-    { G->ApplyHandSample(H,Available,Tracked,Distance); }
     static bool ButtonsUnfocusable(const TSharedRef<SDvtOperatorPanel>& Panel)
     {
         for (const auto& B : Panel->Buttons) { if (B.Widget->SupportsKeyboardFocus()) { return false; } }
@@ -237,16 +235,28 @@ bool FDvtOperatorStatus::RunTest(const FString&)
     TestEqual(TEXT("Reason unchanged with anchor suffix"),AlignmentText(true,false,true,TEXT("Check origin"),true),FString(TEXT("Needs check \u2014 Check origin \u00b7 Finding anchor\u2026")));
     TestEqual(TEXT("No saved state"),AlignmentText(true,false,false,TEXT(""),false),FString(TEXT("No saved alignment")));
     TestEqual(TEXT("No component state"),AlignmentText(false,false,false,TEXT(""),false),FString(TEXT("No alignment in this level")));
-    auto* G = F.Vehicle->SteeringGrip.Get();
-    FDvtOperatorTestAccess::Sample(G,EControllerHand::Left,false,false,-1);
-    TestEqual(TEXT("Tracking off"),ReadStatus(F.Controller).LeftHand,FString(TEXT("Hand tracking off \u00b7 On wheel")));
-    FDvtOperatorTestAccess::Sample(G,EControllerHand::Left,true,true,25);
-    FDvtOperatorTestAccess::Sample(G,EControllerHand::Right,true,false,-1);
-    TestEqual(TEXT("Left tracked released"),ReadStatus(F.Controller).LeftHand,FString(TEXT("Tracked \u00b7 Off wheel")));
-    TestEqual(TEXT("Right tracking lost retains grip"),ReadStatus(F.Controller).RightHand,FString(TEXT("Not tracked \u00b7 On wheel")));
-    TestTrue(TEXT("Sample availability cached"),G->IsHandTrackingAvailable());
-    TestTrue(TEXT("Left sample cached"),G->IsHandTracked(EControllerHand::Left));
-    TestFalse(TEXT("Right sample cached"),G->IsHandTracked(EControllerHand::Right));
+    TestEqual(TEXT("No pawn means tracking off"),ReadStatus(F.Controller).LeftHand,FString(TEXT("Hand tracking off")));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtOperatorTrackedHands,"DynamicVRTemplate.S8.E5.OperatorHands",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FDvtOperatorTrackedHands::RunTest(const FString&)
+{
+    FOperatorWorld F;
+    TestEqual(TEXT("Missing pawn left"),ReadStatus(F.Controller).LeftHand,FString(TEXT("Hand tracking off")));
+    TestEqual(TEXT("Missing pawn right"),ReadStatus(F.Controller).RightHand,FString(TEXT("Hand tracking off")));
+    auto* Pawn = F.World->SpawnActor<ADvtVRPawn>();
+    F.Controller->Possess(Pawn);
+    for (EControllerHand Hand : {EControllerHand::Left, EControllerHand::Right})
+    { FDvtTrackedHandTestAccess::Sample(Pawn,Hand,false,false); }
+    TestEqual(TEXT("Unavailable left"),ReadStatus(F.Controller).LeftHand,FString(TEXT("Hand tracking off")));
+    TestEqual(TEXT("Unavailable right"),ReadStatus(F.Controller).RightHand,FString(TEXT("Hand tracking off")));
+    FDvtTrackedHandTestAccess::Sample(Pawn,EControllerHand::Left,true,true);
+    FDvtTrackedHandTestAccess::Sample(Pawn,EControllerHand::Right,true,false);
+    TestEqual(TEXT("Left tracked"),ReadStatus(F.Controller).LeftHand,FString(TEXT("Tracked")));
+    TestEqual(TEXT("Right lost"),ReadStatus(F.Controller).RightHand,FString(TEXT("Not tracked")));
+    F.Controller->UnPossess();
+    TestEqual(TEXT("Unpossessed pawn ignored"),ReadStatus(F.Controller).LeftHand,FString(TEXT("Hand tracking off")));
     return true;
 }
 
@@ -286,7 +296,7 @@ bool FDvtOperatorDesign::RunTest(const FString&)
         const double Width = Measure->Measure(Label(Command),Font(14)).X + Measure->Measure(Key(Command),Font(12)).X + 32;
         TestTrue(TEXT("Button name plus key fits default panel"),Width < 232);
     }
-    for (const TCHAR* Text : {TEXT("Hand tracking off \u00b7 On wheel"),TEXT("Not tracked \u00b7 Off wheel"),TEXT("No alignment in this level")})
+    for (const TCHAR* Text : {TEXT("Hand tracking off"),TEXT("Not tracked"),TEXT("No alignment in this level")})
     { TestTrue(TEXT("Status fits one line"),Measure->Measure(Text,Font(14)).X < 400); }
     TestTrue(TEXT("Long name requires ellipsis"),Measure->Measure(FString::ChrN(50,TEXT('W')),Font(20,true)).X > 456);
     auto Panel = SNew(SDvtOperatorPanel).Subsystem(F.Subsystem);
