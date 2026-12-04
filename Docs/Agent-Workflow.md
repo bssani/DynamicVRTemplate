@@ -45,7 +45,7 @@ Codex·Claude·사용자가 이 리포에서 어떻게 일하는지 적는다. �
 "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" DynamicVRTemplateEditor Win64 Development -Project="C:\Git\DynamicVRTemplate\DynamicVRTemplate.uproject" -WaitMutex
 ```
 
-- 통과 기준: `Result: Succeeded`, 로그에 `warning`·`error` 0(UHT 인자 `-WarningsAsErrors`는 제외).
+- 통과 기준: `Result: Succeeded`, 로그에 `warning`·`error` 0(UHT 인자 `-WarningsAsErrors`는 제외). 예외: git 밖 `Plugins/MetaXR` 안의 폐기 예정 경고(1.209.0 기준 6개, 2026-12-04 S8 리뷰). 프로젝트 `Source/`의 경고는 0이어야 한다.
 - non-unity(빠진 include 찾기): `-DisableUnity -Module=DynamicVRTemplate`를 붙인다.
 - 처음 빌드는 MetaXR까지 컴파일한다.
 
