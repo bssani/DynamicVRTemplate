@@ -5,7 +5,8 @@
 #include "Cars/DvtHoodVariantComponent.h"
 #include "Drive/DvtVehicle.h"
 #include "Drive/DvtVRPawn.h"
-#include "Grip/DvtSteeringGripComponent.h"
+#include "Tests/DvtTrackedHandTestAccess.h"
+#include "OculusXRHandComponent.h"
 #include "Tests/DvtSelectionTestReceiver.h"
 #include "ChaosVehicleMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -233,31 +234,46 @@ bool FDvtCarAuthoredVisibility::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtCarWheel, "DynamicVRTemplate.S3.E13.WheelAndHands", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtCarWheel, "DynamicVRTemplate.S3.E13.Wheel", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FDvtCarWheel::RunTest(const FString&)
 {
     FCarWorld F;
     F.B->SteeringWheelMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
     F.B->SteeringWheelMeshTransform = FTransform(FRotator(12, 23, 34), FVector(3, 4, 5), FVector(0.2, 0.3, 0.4));
-    F.B->RimRadiusCm = 23;
-    F.B->LeftGripHandTransform = FTransform(FVector(0, -23, 0));
-    F.B->RightGripHandTransform = FTransform(FVector(0, 23, 0));
     F.BeginPlay();
     F.Vehicle->ApplySteering(0.4f);
     const FTransform Pivot = F.Vehicle->SteeringWheelPivot->GetRelativeTransform();
-    const float Enter = F.Vehicle->SteeringGrip->GripEnterDistanceCm;
-    const float Release = F.Vehicle->SteeringGrip->GripReleaseDistanceCm;
     F.Vehicle->SelectCar(1);
     TestTrue(TEXT("Wheel mesh"), F.Vehicle->SteeringWheelMesh->GetStaticMesh() == F.B->SteeringWheelMesh);
     TestTrue(TEXT("Wheel transform"), F.Vehicle->SteeringWheelMesh->GetRelativeTransform().Equals(F.B->SteeringWheelMeshTransform));
-    TestEqual(TEXT("Radius cm"), F.Vehicle->SteeringGrip->RimRadiusCm, 23.f);
-    TestTrue(TEXT("Left hand transform"), F.Vehicle->LeftGripHand->GetRelativeTransform().Equals(F.B->LeftGripHandTransform));
-    TestTrue(TEXT("Right hand transform"), F.Vehicle->RightGripHand->GetRelativeTransform().Equals(F.B->RightGripHandTransform));
     TestTrue(TEXT("Pivot preserved while steering"), F.Vehicle->SteeringWheelPivot->GetRelativeTransform().Equals(Pivot));
-    TestEqual(TEXT("Enter unchanged"), F.Vehicle->SteeringGrip->GripEnterDistanceCm, Enter);
-    TestEqual(TEXT("Release unchanged"), F.Vehicle->SteeringGrip->GripReleaseDistanceCm, Release);
     F.Vehicle->SelectCar(0);
     TestFalse(TEXT("Missing wheel hidden"), F.Vehicle->SteeringWheelMesh->IsVisible());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtCarTrackedHands, "DynamicVRTemplate.S8.E4.CarSwitch", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FDvtCarTrackedHands::RunTest(const FString&)
+{
+    FCarWorld F;
+    auto* Pawn = F.World->SpawnActor<ADvtVRPawn>();
+    F.B->SteeringWheelMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    F.B->SteeringWheelMeshTransform = FTransform(FVector(3, 4, 5));
+    F.BeginPlay();
+    Pawn->AttachToComponent(F.Vehicle->DriverOrigin, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+    FDvtTrackedHandTestAccess::Sample(Pawn, EControllerHand::Left, true, true, FTransform(FVector(10, 20, 30)));
+    FDvtTrackedHandTestAccess::Sample(Pawn, EControllerHand::Right, true, false);
+    const FTransform Wrist = Pawn->LeftTrackedHand->GetComponentTransform();
+    F.Vehicle->ApplySteering(0.4f);
+    const FTransform Pivot = F.Vehicle->SteeringWheelPivot->GetRelativeTransform();
+    F.Vehicle->SelectCar(1);
+    TestTrue(TEXT("Selected wheel mesh applied"), F.Vehicle->SteeringWheelMesh->GetStaticMesh() == F.B->SteeringWheelMesh);
+    TestTrue(TEXT("Selected wheel transform applied"), F.Vehicle->SteeringWheelMesh->GetRelativeTransform().Equals(F.B->SteeringWheelMeshTransform));
+    TestTrue(TEXT("Steering preserved"), F.Vehicle->SteeringWheelPivot->GetRelativeTransform().Equals(Pivot));
+    TestTrue(TEXT("Wrist unchanged by steering and car switch"), Pawn->LeftTrackedHand->GetComponentTransform().Equals(Wrist));
+    TestTrue(TEXT("Left stays tracked and visible"), Pawn->IsHandTracked(EControllerHand::Left) && Pawn->LeftTrackedHand->GetVisibleFlag());
+    TestFalse(TEXT("Right stays untracked and hidden"), Pawn->IsHandTracked(EControllerHand::Right) || Pawn->RightTrackedHand->GetVisibleFlag());
+    TestTrue(TEXT("Availability unchanged"), Pawn->IsHandTrackingAvailable());
     return true;
 }
 
@@ -310,9 +326,6 @@ bool FDvtVehicleBodyVisibility::RunTest(const FString&)
         TestEqual(TEXT("Additional body hidden only when enabled"), bool(VisibleBody->bHiddenInGame), HideBody);
         TestTrue(TEXT("Authored hidden body stays hidden"), HiddenBody->bHiddenInGame);
         TestFalse(TEXT("Wheel not hidden"), F.Vehicle->SteeringWheelMesh->bHiddenInGame);
-        TestFalse(TEXT("Left hand not hidden"), F.Vehicle->LeftGripHand->bHiddenInGame);
-        TestFalse(TEXT("Right hand not hidden"), F.Vehicle->RightGripHand->bHiddenInGame);
-        TestTrue(TEXT("Grip keeps its own game hidden flag"), F.Vehicle->SteeringGrip->bHiddenInGame);
         TestFalse(TEXT("Other actor primitive not hidden"), F.Body->bHiddenInGame);
         TestTrue(TEXT("Chassis collision unchanged"), F.Vehicle->GetMesh()->GetCollisionEnabled() == ChassisCollision);
         TestTrue(TEXT("Body collision unchanged"), VisibleBody->GetCollisionEnabled() == BodyCollision);

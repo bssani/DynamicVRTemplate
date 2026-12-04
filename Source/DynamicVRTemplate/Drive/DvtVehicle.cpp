@@ -1,7 +1,6 @@
 #include "Drive/DvtVehicle.h"
 #include "Drive/DvtDriveLogic.h"
 #include "Cars/DvtCarBody.h"
-#include "Grip/DvtSteeringGripComponent.h"
 #include "ChaosVehicleMovementComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/PrimitiveComponent.h"
@@ -36,15 +35,6 @@ ADvtVehicle::ADvtVehicle()
     SteeringWheelMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SteeringWheelMesh"));
     SteeringWheelMesh->SetupAttachment(SteeringWheelPivot);
     SteeringWheelMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    SteeringGrip = CreateDefaultSubobject<UDvtSteeringGripComponent>(TEXT("SteeringGrip"));
-    SteeringGrip->SetupAttachment(SteeringWheelPivot);
-    LeftGripHand = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("LeftGripHand"));
-    LeftGripHand->SetupAttachment(SteeringWheelPivot);
-    LeftGripHand->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    RightGripHand = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("RightGripHand"));
-    RightGripHand->SetupAttachment(SteeringWheelPivot);
-    RightGripHand->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    SteeringGrip->SetGripHands(LeftGripHand, RightGripHand);
 }
 
 void ADvtVehicle::BeginPlay()
@@ -82,7 +72,7 @@ void ADvtVehicle::InitializeCars()
             {
                 if (Component == SteeringWheelPivot || Component->IsAttachedTo(SteeringWheelPivot)) { continue; }
                 OriginalBodyVisibility.Add({Component, bool(Component->bHiddenInGame)});
-                // Keep the wheel and hands independent of the shared chassis (S3 D8).
+                // Keep the wheel independent of the shared chassis (S3 D8).
                 Component->SetHiddenInGame(true);
             }
         }
@@ -141,10 +131,6 @@ void ADvtVehicle::ApplySelection(bool bCarChanged, bool bNotify)
         SteeringWheelMesh->SetStaticMesh(Selected->SteeringWheelMesh);
         SteeringWheelMesh->SetRelativeTransform(Selected->SteeringWheelMeshTransform);
         SteeringWheelMesh->SetVisibility(Selected->SteeringWheelMesh != nullptr);
-        SteeringGrip->RimRadiusCm = Selected->RimRadiusCm;
-        SteeringGrip->UpdateBounds();
-        LeftGripHand->SetRelativeTransform(Selected->LeftGripHandTransform);
-        RightGripHand->SetRelativeTransform(Selected->RightGripHandTransform);
     }
     Selected->ApplyHood(Selection.HoodIndex);
     if (bNotify)

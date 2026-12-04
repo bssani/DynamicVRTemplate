@@ -35,7 +35,7 @@ namespace DvtOperator
     FStatus ReadStatus(const ADvtPlayerController* Controller);
     FString Name(const FText& Value, const TCHAR* Kind, int32 Index);
     FString AlignmentText(bool bPresent, bool bApplied, bool bNeedsCheck, const FString& Reason, bool bFinding);
-    FString HandText(bool bAvailable, bool bTracked, bool bGripped);
+    FString HandText(bool bAvailable, bool bTracked);
     const TCHAR* Label(ECommand Command);
     const TCHAR* Key(ECommand Command);
 }
