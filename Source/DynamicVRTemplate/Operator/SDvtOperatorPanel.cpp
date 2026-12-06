@@ -6,6 +6,7 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
@@ -46,6 +47,8 @@ TSharedRef<SWidget> SDvtOperatorPanel::StatusText(FString FStatus::*Field, float
 
 TSharedRef<SWidget> SDvtOperatorPanel::Button(FButton Command, const FString& Name)
 {
+    const bool bSunStep = Command.Command == ECommand::LowerSun || Command.Command == ECommand::RaiseSun
+        || Command.Command == ECommand::PreviousAzimuth || Command.Command == ECommand::NextAzimuth;
     const auto Controller = [this]() { return Subsystem.IsValid() ? FindController(Subsystem->GetWorld()) : nullptr; };
     const auto ButtonKind = [Controller, Command]() { return Style(Controller(), Command); };
     TSharedPtr<SButton> Widget;
@@ -69,9 +72,10 @@ TSharedRef<SWidget> SDvtOperatorPanel::Button(FButton Command, const FString& Na
             + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
             [SNew(STextBlock).Text(FText::FromString(Name.IsEmpty() ? Label(Command.Command) : Name))
                 .Font(Font(14)).OverflowPolicy(ETextOverflowPolicy::Ellipsis)
+                .Justification(bSunStep ? ETextJustify::Center : ETextJustify::Left)
                 .ColorAndOpacity_Lambda([ButtonKind]() { return FSlateColor(Foreground(ButtonKind())); })]
             + SHorizontalBox::Slot().AutoWidth().Padding(8,0,0,0).VAlign(VAlign_Center)
-            [SNew(STextBlock).Font(Font(12))
+            [SNew(STextBlock).Font(Font(12)).Visibility(bSunStep ? EVisibility::Collapsed : EVisibility::Visible)
                 .Text_Lambda([ButtonKind, Command]() { return FText::FromString(ButtonKind() == EStyle::Current ? TEXT("Current") : Key(Command.Command)); })
                 .ColorAndOpacity_Lambda([ButtonKind]() { return FSlateColor(Foreground(ButtonKind())); })]
         ]
@@ -87,6 +91,48 @@ TSharedRef<SWidget> SDvtOperatorPanel::Section(const TCHAR* Title, TSharedRef<SW
         + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)
         [SNew(STextBlock).Text(FText::FromString(Title)).Font(Font(13,true)).ColorAndOpacity(DvtUiStyle::SecondaryText)]
         + SVerticalBox::Slot().AutoHeight()[Content]];
+}
+
+float SDvtOperatorPanel::SunValue(int32 Axis) const
+{
+    return bDraggingSun[Axis] ? DragSunDeg[Axis] : Axis == 0 ? Status.SunElevationDeg : Status.SunAzimuthDeg;
+}
+
+TSharedRef<SWidget> SDvtOperatorPanel::SunRow(int32 Axis)
+{
+    return SNew(SHorizontalBox)
+        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+        [SNew(SBox).WidthOverride(64)[SNew(STextBlock).Text(FText::FromString(Axis == 0 ? TEXT("Elevation") : TEXT("Azimuth")))
+            .Font(Font(14)).ColorAndOpacity(DvtUiStyle::SecondaryText)]]
+        + SHorizontalBox::Slot().AutoWidth()
+        [SNew(SBox).WidthOverride(40)[Button({Axis == 0 ? ECommand::LowerSun : ECommand::PreviousAzimuth})]]
+        + SHorizontalBox::Slot().FillWidth(1).Padding(8,0).VAlign(VAlign_Center)
+        [SAssignNew(SunSliders[Axis],SSlider).IsFocusable(false).MinValue(0).MaxValue(Axis == 0 ? 90 : 360)
+            .StepSize(1).MouseUsesStep(true).PreventThrottling(true)
+            .SliderBarColor(DvtUiStyle::Line).SliderHandleColor(DvtUiStyle::Accent)
+            .Value_Lambda([this,Axis]() { return SunValue(Axis); })
+            .OnMouseCaptureBegin_Lambda([this,Axis]() { DragSunDeg[Axis] = SunValue(Axis); bDraggingSun[Axis] = true; })
+            .OnValueChanged_Lambda([this,Axis](float Value)
+            {
+                DragSunDeg[Axis] = FMath::RoundToFloat(Value);
+                if (auto* Controller = Subsystem.IsValid() ? FindController(Subsystem->GetWorld()) : nullptr)
+                {
+                    float Elevation, Azimuth; Controller->GetSunAngles(Elevation,Azimuth);
+                    Controller->SetSunAngles(Axis == 0 ? DragSunDeg[Axis] : Elevation,Axis == 1 ? DragSunDeg[Axis] : Azimuth);
+                }
+            })
+            .OnMouseCaptureEnd_Lambda([this,Axis]()
+            {
+                bDraggingSun[Axis] = false;
+                Status = ReadStatus(Subsystem.IsValid() ? FindController(Subsystem->GetWorld()) : nullptr);
+                if (Subsystem.IsValid()) { Subsystem->RestoreGameFocus(); }
+            })]
+        + SHorizontalBox::Slot().AutoWidth()
+        [SNew(SBox).WidthOverride(40)[Button({Axis == 0 ? ECommand::RaiseSun : ECommand::NextAzimuth})]]
+        + SHorizontalBox::Slot().AutoWidth().Padding(8,0,0,0).VAlign(VAlign_Center)
+        [SNew(SBox).WidthOverride(40).HAlign(HAlign_Right)
+            [SNew(STextBlock).Font(Font(14)).ColorAndOpacity(DvtUiStyle::Text)
+                .Text_Lambda([this,Axis]() { return FText::FromString(FString::Printf(TEXT("%d\u00b0"),FMath::RoundToInt(SunValue(Axis)))); })]];
 }
 
 void SDvtOperatorPanel::RebuildLists()
@@ -147,6 +193,10 @@ void SDvtOperatorPanel::Construct(const FArguments& Args)
     HoodContent->SetVisibility(TAttribute<EVisibility>::CreateLambda(HasCars));
     const auto CarEmpty = EmptyCars(); CarEmpty->SetVisibility(TAttribute<EVisibility>::CreateLambda(NoCars));
     const auto HoodEmpty = EmptyCars(); HoodEmpty->SetVisibility(TAttribute<EVisibility>::CreateLambda(NoCars));
+    SAssignNew(SunControls,SVerticalBox).IsEnabled_Lambda([this]() { return Status.bControllableSun; })
+        + SVerticalBox::Slot().AutoHeight()[SunRow(0)]
+        + SVerticalBox::Slot().AutoHeight().Padding(0,6,0,0)[SunRow(1)]
+        + SVerticalBox::Slot().AutoHeight().Padding(0,10,0,0)[Button({ECommand::ResetSun})];
     ChildSlot
     [SNew(SBorder).BorderImage(&WindowBrush).Padding(12)
         [SAssignNew(Scroll,SScrollBox).ScrollBarDragFocusCause(EFocusCause::SetDirectly)
@@ -170,6 +220,9 @@ void SDvtOperatorPanel::Construct(const FArguments& Args)
                     + SHorizontalBox::Slot().FillWidth(1)[StatusText(&FStatus::Alignment,14)]]
                 + SVerticalBox::Slot().AutoHeight()[Button({ECommand::Reapply})])]
             + SScrollBox::Slot().Padding(0,0,0,10)[Section(TEXT("Vehicle"),Button({ECommand::Reset}))]
+            + SScrollBox::Slot().Padding(0,0,0,10)[Section(TEXT("Sun"),SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight()[SunControls.ToSharedRef()]
+                + SVerticalBox::Slot().AutoHeight().Padding(0,6,0,0)[StatusText(&FStatus::Sun,14)])]
             + SScrollBox::Slot().Padding(0,0,0,10)[Section(TEXT("Hands"),SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()
                 [SNew(SHorizontalBox)

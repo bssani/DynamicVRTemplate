@@ -18,9 +18,14 @@
 #include "Fonts/FontMeasure.h"
 #include "Rendering/SlateRenderer.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SSlider.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/DirectionalLight.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SWindow.h"
+#include "Widgets/SBoxPanel.h"
+#include "InputCoreTypes.h"
 
 using namespace DvtOperator;
 
@@ -42,6 +47,22 @@ struct FDvtOperatorTestAccess
     {
         Panel->Status.Alignment = FString::ChrN(200,TEXT('W'));
         return Panel->StatusText(&FStatus::Alignment,14);
+    }
+    static TSharedPtr<SSlider> Slider(const TSharedRef<SDvtOperatorPanel>& Panel, int32 Axis) { return Panel->SunSliders[Axis]; }
+    static bool SunEnabled(const TSharedRef<SDvtOperatorPanel>& Panel) { Panel->SlatePrepass(1.f); return Panel->SunControls->IsEnabled(); }
+    static void Refresh(const TSharedRef<SDvtOperatorPanel>& Panel, ADvtPlayerController* C)
+    { Panel->Status = ReadStatus(C); Panel->SlatePrepass(1.f); }
+    static bool ButtonEnabled(const TSharedRef<SDvtOperatorPanel>& Panel, ECommand Command)
+    {
+        Panel->SlatePrepass(1.f);
+        for (const auto& B : Panel->Buttons) { if (B.Command.Command == Command) { return B.Widget->IsEnabled(); } }
+        return false;
+    }
+    static float ButtonWidth(const TSharedRef<SDvtOperatorPanel>& Panel, ECommand Command)
+    {
+        Panel->SlatePrepass(1.f);
+        for (const auto& B : Panel->Buttons) { if (B.Command.Command == Command) { return B.Widget->GetDesiredSize().X; } }
+        return TNumericLimits<float>::Max();
     }
 };
 
@@ -304,6 +325,68 @@ bool FDvtOperatorDesign::RunTest(const FString&)
     auto Constrained = SNew(SBox).WidthOverride(456).HeightOverride(24)[LongText];
     Constrained->SlatePrepass(1.f);
     TestEqual(TEXT("Long status stays in constrained row"),Constrained->GetDesiredSize().X,456.f);
+    return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtSunPanel,"DynamicVRTemplate.S9.E6.Panel",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FDvtSunPanel::RunTest(const FString&)
+{
+    FOperatorWorld F;
+    auto EmptyPanel = SNew(SDvtOperatorPanel).Subsystem(F.Subsystem);
+    TestFalse(TEXT("Missing sun disables controls"),FDvtOperatorTestAccess::SunEnabled(EmptyPanel));
+    TestEqual(TEXT("Missing sun status line"),ReadStatus(F.Controller).Sun,FString(TEXT("No sun in this level")));
+    auto* Light = F.World->SpawnActor<ADirectionalLight>();
+    auto* Component = CastChecked<UDirectionalLightComponent>(Light->GetLightComponent());
+    Component->SetMobility(EComponentMobility::Movable);
+    Light->SetActorRotation(FRotator(-35,300,0));
+    F.Controller->DispatchBeginPlay();
+    auto Panel = SNew(SDvtOperatorPanel).Subsystem(F.Subsystem);
+    TestTrue(TEXT("Movable sun enables controls"),FDvtOperatorTestAccess::SunEnabled(Panel));
+    TestTrue(TEXT("All new buttons unfocusable"),FDvtOperatorTestAccess::ButtonsUnfocusable(Panel));
+    for (ECommand Command : {ECommand::LowerSun,ECommand::RaiseSun,ECommand::PreviousAzimuth,ECommand::NextAzimuth})
+    { TestTrue(TEXT("Step label fits its 40 px button"),FDvtOperatorTestAccess::ButtonWidth(Panel,Command) <= 40); }
+    for (int32 Axis : {0,1})
+    { TestFalse(TEXT("Slider unfocusable"),FDvtOperatorTestAccess::Slider(Panel,Axis)->SupportsKeyboardFocus()); }
+    F.Controller->SetSunAngles(0,120);
+    TestFalse(TEXT("Lower disabled at horizon"),FDvtOperatorTestAccess::ButtonEnabled(Panel,ECommand::LowerSun));
+    TestTrue(TEXT("Raise enabled at horizon"),FDvtOperatorTestAccess::ButtonEnabled(Panel,ECommand::RaiseSun));
+    F.Controller->SetSunAngles(90,120);
+    TestTrue(TEXT("Lower enabled at zenith"),FDvtOperatorTestAccess::ButtonEnabled(Panel,ECommand::LowerSun));
+    TestFalse(TEXT("Raise disabled at zenith"),FDvtOperatorTestAccess::ButtonEnabled(Panel,ECommand::RaiseSun));
+    int32 Focus = 0; FDvtOperatorTestAccess::Focus(F.Subsystem,[&]() { ++Focus; });
+    F.Controller->SetSunAngles(35,0);
+    F.Subsystem->PressButton({ECommand::PreviousAzimuth});
+    float Elevation, Azimuth; F.Controller->GetSunAngles(Elevation,Azimuth);
+    TestTrue(TEXT("Minus azimuth wraps"),FMath::IsNearlyEqual(Azimuth,359.f));
+    F.Subsystem->PressButton({ECommand::NextAzimuth});
+    F.Controller->GetSunAngles(Elevation,Azimuth);
+    TestTrue(TEXT("Plus azimuth wraps"),FMath::IsNearlyZero(Azimuth));
+    F.Subsystem->PressButton({ECommand::LowerSun});
+    F.Controller->GetSunAngles(Elevation,Azimuth);
+    TestTrue(TEXT("Minus elevation steps one degree"),FMath::IsNearlyEqual(Elevation,34.f));
+    F.Subsystem->PressButton({ECommand::RaiseSun});
+    F.Subsystem->PressButton({ECommand::ResetSun});
+    TestTrue(TEXT("Default button restores level rotation"),Light->GetActorRotation().Equals(FRotator(-35,300,0)));
+    TestEqual(TEXT("All buttons restore focus"),Focus,5);
+
+    FDvtOperatorTestAccess::Refresh(Panel,F.Controller);
+    const auto Slider = FDvtOperatorTestAccess::Slider(Panel,0);
+    const auto Geometry = FGeometry::MakeRoot(FVector2D(200,40),FSlateLayoutTransform());
+    const TSet<FKey> Pressed = {EKeys::LeftMouseButton};
+    const FPointerEvent Mouse(0,FVector2D(100,20),FVector2D(100,20),Pressed,EKeys::LeftMouseButton,0,FModifierKeysState());
+    TestTrue(TEXT("Slider handles mouse down"),Slider->OnMouseButtonDown(Geometry,Mouse).IsEventHandled());
+    F.Controller->GetSunAngles(Elevation,Azimuth);
+    TestTrue(TEXT("Slider updates light immediately in degrees"),FMath::IsNearlyEqual(Elevation,45.f));
+    Light->SetActorRotation(FRotator(-25,250,0));
+    FDvtOperatorTestAccess::Refresh(Panel,F.Controller);
+    TestEqual(TEXT("During drag keeps slider value"),Slider->GetValue(),45.f);
+    Slider->OnMouseCaptureLost(FCaptureLostEvent(0,0));
+    Panel->SlatePrepass(1.f);
+    TestEqual(TEXT("Release restores game focus"),Focus,6);
+    TestTrue(TEXT("After release reads live light"),FMath::IsNearlyEqual(Slider->GetValue(),25.f));
+    Component->SetMobility(EComponentMobility::Stationary);
+    FDvtOperatorTestAccess::Refresh(Panel,F.Controller);
+    TestFalse(TEXT("Immovable sun disables controls"),FDvtOperatorTestAccess::SunEnabled(Panel));
+    TestEqual(TEXT("Immovable status line"),ReadStatus(F.Controller).Sun,FString(TEXT("Sun light is not movable")));
     return true;
 }
 #endif
