@@ -55,6 +55,7 @@
 - **정렬**: 상태(`Applied` / `NeedsCheck` / `NoSavedValue`)와 이유, 앵커 찾는 중 표시, `Reapply alignment` 버튼(키트 `RequestReapply`)
 - **차량**: `Reset vehicle` 버튼(D-13, 가까운 reset point로 페이드 이동)
 - **손**: 왼손·오른손 추적 여부
+- **태양**: DirectionalLight 높이(0–90°)·방위(월드 기준) 슬라이더, `Level default`. Play 동안만, Movable 빛만(사용자 2026-12-06, [S9](Specs/S9-sun-direction.md))
 - 넣지 않음: 속도, Recenter(정렬이 깨짐), 헤드셋으로 보내는 글
 
 ## 6. 단계
@@ -69,9 +70,10 @@
 | **S5** | 관전 화면 — [명세](Specs/S5-spectator-screen.md) | D-07 | 헤드셋에는 안 보이고 모니터에만 (T-05) |
 | **S6** | 진행자 창 — [명세](Specs/S6-operator-window.md) | D-08, §5, 툴바 버튼 | 버튼 = 키 같은 명령 시험, 창을 눌러도 운전 입력이 끊기지 않음 (T-06) |
 | **S8** | 휠 손 붙기 제거 — [명세](Specs/S8-tracked-hands-only.md) | D-05(바뀜): S2 붙기 기능·붙은 손·휠 반지름·손 자리 제거, 추적 손 자리 잡기는 VR Pawn으로, 진행자 창 손 줄은 추적 여부만 | 자동화 시험: 추적 손 보임·숨김, 진행자 창 손 줄. Quest (T-02) |
+| **S9** | 진행자 창 태양 방향 — [명세](Specs/S9-sun-direction.md) | §5 태양: 높이·방위 슬라이더, 창은 초점을 가져가지 않음(S6 D2) | 자동화 시험: 변환·범위·빛 고르기·Mobility·되돌리기·창 초점. Quest (T-08) |
 | **S7** | 회사 환경 통합 | CAD 차체·hood(`Content/CAD/`), 회사 맵(`Content/Local/`), 실제 차 세트 | Quest 전체 흐름 (T-07) |
 
-순서: S1 → S2 → S3 → S4 → S5 → S6 → S8 → S7. S3은 S2 뒤(차마다 휠 반지름·손 자리를 S2 컴포넌트에 넣는다). S4는 VRCalibrationKit `main@e915647`(PR #2 머지, 기기 시험 끝, 2026-11-24)를 가져온다.
+순서: S1 → S2 → S3 → S4 → S5 → S6 → S8 → S9 → S7. S3은 S2 뒤(차마다 휠 반지름·손 자리를 S2 컴포넌트에 넣는다). S4는 VRCalibrationKit `main@e915647`(PR #2 머지, 기기 시험 끝, 2026-11-24)를 가져온다.
 
 ## 7. 시험 (Quest 3, 상태는 전부 `not-tested`)
 
@@ -84,6 +86,7 @@
 | T-05 | 모니터에 시야 + 차·hood 이름, 헤드셋에는 글 없음 |
 | T-06 | 진행자 창 모든 버튼, 정렬 상태 표시. 페달·휠로 운전하는 중에 버튼을 눌러도 운전이 끊기지 않음 |
 | T-07 | 회사 맵·CAD로 전체 흐름 |
+| T-08 | 운전 중 진행자 창에서 태양 높이·방위를 바꾸면 그림자·하늘·hood 반사가 바뀐다. 끄는 동안·뒤에 운전이 끊기지 않음. `Level default`로 돌아옴 |
 
 ## 8. 위험
 
@@ -107,3 +110,4 @@
 - 2026-11-24 — S4 Q4-3(Codex): 저장값 없는 PIE에서는 키트가 로그·Pawn 검사를 하지 않음(조기 반환) → §5를 MCP 상태 읽기로, Pawn 조건은 새 시험 E11.
 - 2026-12-02 — UE 5.8.4로 올림(사용자 요청, Claude). Meta XR 1.209.0(5.8용, 로컬). Target `BuildSettingsVersion.V7`·`IncludeOrderVersion Unreal5_8`. 에디터 MCP를 Epic 공식 `ModelContextProtocol` + `EditorToolset`·`AutomationTestToolset`(에디터 전용)으로 바꿈, vBoR 플러그인은 5.8에서 컴파일 안 돼 로컬에서 뺌. 에디터 빌드 성공(경고는 MetaXR 안의 deprecation뿐), MCP로 `DynamicVRTemplate.*` 49개 통과. Quest 3 시험은 그대로 `not-tested`.
 - 2026-12-03 — D-05 바꿈(사용자): 휠 손 붙기 안 함. 가상 휠은 벅 휠 입력으로 돌고(S1에 이미 있음), 손은 추적 손만(끊기면 숨김). S8 명세 작성(S2 기능 제거), 진행자 창 손 줄은 추적 여부만, T-02 바꿈.
+- 2026-12-06 — 진행자 창에 태양 방향 추가(사용자): DirectionalLight 높이·방위 슬라이더, 방위는 월드 기준. §5, S9 명세, T-08.
