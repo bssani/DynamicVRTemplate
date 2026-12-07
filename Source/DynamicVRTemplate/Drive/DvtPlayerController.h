@@ -6,6 +6,7 @@
 #include "DvtPlayerController.generated.h"
 
 class ADvtVehicle;
+class ADirectionalLight;
 class UInputAction;
 class UInputMappingContext;
 class UVRCalAlignmentComponent;
@@ -42,6 +43,16 @@ public:
     void SelectHood(int32 Index);
     ADvtVehicle* GetDriveVehicle() const;
     FDvtCommandDecision CanResetVehicle() const;
+
+    UFUNCTION(BlueprintCallable, Category="Sun")
+    void SetSunAngles(float ElevationDeg, float AzimuthDeg);
+    UFUNCTION(BlueprintCallable, Category="Sun")
+    void ResetSun();
+    UFUNCTION(BlueprintPure, Category="Sun")
+    void GetSunAngles(float& ElevationDeg, float& AzimuthDeg) const;
+    UFUNCTION(BlueprintPure, Category="Sun")
+    bool HasControllableSun() const;
+    FDvtCommandDecision CanControlSun() const;
 
     UPROPERTY(EditDefaultsOnly, Category="Drive|Input")
     TObjectPtr<UInputAction> ReapplyAlignmentAction;
@@ -87,6 +98,12 @@ private:
     void ThrottleCompleted(const FInputActionValue& Value);
     void BrakeCompleted(const FInputActionValue& Value);
     void AdvanceReset(float DeltaSeconds);
+    void FindSun();
+    bool AcceptSunCommand();
+
+    TWeakObjectPtr<ADirectionalLight> Sun;
+    FRotator LevelSunRotation = FRotator::ZeroRotator;
+    bool bLoggedUnavailableSun = false;
 
     UPROPERTY(Transient)
     TObjectPtr<ADvtVehicle> Vehicle;

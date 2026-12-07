@@ -26,6 +26,16 @@ FDvtCommandDecision DvtOperator::Evaluate(const ADvtPlayerController* Controller
     case ECommand::SelectCar: return Vehicle->CanSelectCar(Button.Index);
     case ECommand::SelectHood: return Vehicle->CanSelectHood(Button.Index);
     case ECommand::Reset: return Controller->CanResetVehicle();
+    case ECommand::LowerSun: case ECommand::RaiseSun:
+    {
+        const auto Decision = Controller->CanControlSun();
+        if (!Decision) { return Decision; }
+        float Elevation, Azimuth; Controller->GetSunAngles(Elevation,Azimuth);
+        return (Button.Command == ECommand::LowerSun ? Elevation <= 0 : Elevation >= 90)
+            ? FDvtCommandDecision{false,TEXT("Elevation limit")} : FDvtCommandDecision{};
+    }
+    case ECommand::PreviousAzimuth: case ECommand::NextAzimuth: case ECommand::ResetSun:
+        return Controller->CanControlSun();
     case ECommand::Reapply:
         return CanReapply(IsValid(Vehicle->Alignment), IsValid(Vehicle->Alignment) && Vehicle->Alignment->IsFindingAnchor());
     }
@@ -52,6 +62,17 @@ void DvtOperator::Execute(ADvtPlayerController* Controller, FButton Button)
     case ECommand::SelectHood: Controller->SelectHood(Button.Index); break;
     case ECommand::Reapply: Controller->ReapplyAlignment(); break;
     case ECommand::Reset: Controller->ResetVehicle(); break;
+    case ECommand::ResetSun: Controller->ResetSun(); break;
+    case ECommand::LowerSun: case ECommand::RaiseSun: case ECommand::PreviousAzimuth: case ECommand::NextAzimuth:
+    {
+        float Elevation, Azimuth; Controller->GetSunAngles(Elevation,Azimuth);
+        if (Button.Command == ECommand::LowerSun) { Elevation -= 1; }
+        if (Button.Command == ECommand::RaiseSun) { Elevation += 1; }
+        if (Button.Command == ECommand::PreviousAzimuth) { Azimuth -= 1; }
+        if (Button.Command == ECommand::NextAzimuth) { Azimuth += 1; }
+        Controller->SetSunAngles(Elevation,Azimuth);
+        break;
+    }
     }
 }
 
@@ -85,6 +106,9 @@ FString DvtOperator::HandText(bool bAvailable, bool bTracked)
 FStatus DvtOperator::ReadStatus(const ADvtPlayerController* Controller)
 {
     FStatus Status;
+    Status.Sun = IsValid(Controller) ? Controller->CanControlSun().Reason : TEXT("No sun in this level");
+    Status.bControllableSun = IsValid(Controller) && Controller->HasControllableSun();
+    if (IsValid(Controller)) { Controller->GetSunAngles(Status.SunElevationDeg,Status.SunAzimuthDeg); }
     const auto* Vehicle = IsValid(Controller) ? Controller->GetDriveVehicle() : nullptr;
     if (!IsValid(Vehicle)) { return Status; }
     Status.Car = Vehicle->GetCarCount() == 0 ? TEXT("No cars in this vehicle") : FString::Printf(TEXT("%s (%d/%d)"),
@@ -115,6 +139,9 @@ const TCHAR* DvtOperator::Label(ECommand Command)
     case ECommand::NextHood: return TEXT("Next hood");
     case ECommand::Reapply: return TEXT("Reapply alignment");
     case ECommand::Reset: return TEXT("Reset vehicle");
+    case ECommand::LowerSun: case ECommand::PreviousAzimuth: return TEXT("\u2212");
+    case ECommand::RaiseSun: case ECommand::NextAzimuth: return TEXT("+");
+    case ECommand::ResetSun: return TEXT("Level default");
     default: return TEXT("");
     }
 }

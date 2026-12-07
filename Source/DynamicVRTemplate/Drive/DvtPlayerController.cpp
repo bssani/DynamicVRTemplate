@@ -1,4 +1,7 @@
 #include "Drive/DvtPlayerController.h"
+#include "Drive/DvtSunLogic.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/DirectionalLight.h"
 #include "Drive/DvtResetPoint.h"
 #include "Drive/DvtVehicle.h"
 #include "Drive/DvtVRPawn.h"
@@ -32,6 +35,7 @@ FDvtCommandDecision ADvtPlayerController::CanResetVehicle() const
 void ADvtPlayerController::BeginPlay()
 {
     Super::BeginPlay();
+    FindSun();
     TArray<ADvtVehicle*> Vehicles;
     for (TActorIterator<ADvtVehicle> It(GetWorld()); It; ++It) { Vehicles.Add(*It); }
     if (!DvtDrive::HasSingleVehicle(Vehicles.Num()))
@@ -48,6 +52,59 @@ void ADvtPlayerController::BeginPlay()
             Inputs->AddMappingContext(DriveMappingContext, 0);
         }
     }
+}
+
+void ADvtPlayerController::FindSun()
+{
+    for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
+    {
+        if (!Sun.IsValid()) { Sun = *It; }
+        const auto* Component = Cast<UDirectionalLightComponent>(It->GetLightComponent());
+        if (Component && Component->bAtmosphereSunLight && Component->AtmosphereSunLightIndex == 0)
+        {
+            Sun = *It;
+            break;
+        }
+    }
+    if (Sun.IsValid()) { LevelSunRotation = Sun->GetActorRotation(); }
+}
+
+FDvtCommandDecision ADvtPlayerController::CanControlSun() const
+{
+    if (!Sun.IsValid()) { return {false,TEXT("No sun in this level")}; }
+    const auto* Component = Sun->GetLightComponent();
+    return IsValid(Component) && Component->Mobility == EComponentMobility::Movable
+        ? FDvtCommandDecision{} : FDvtCommandDecision{false,TEXT("Sun light is not movable")};
+}
+
+bool ADvtPlayerController::HasControllableSun() const { return CanControlSun().bAccepted; }
+
+bool ADvtPlayerController::AcceptSunCommand()
+{
+    const auto Decision = CanControlSun();
+    if (!Decision && !bLoggedUnavailableSun)
+    {
+        UE_LOG(LogDvtDrive,Log,TEXT("%s"),*Decision.Reason);
+        bLoggedUnavailableSun = true;
+    }
+    return Decision.bAccepted;
+}
+
+void ADvtPlayerController::SetSunAngles(float ElevationDeg, float AzimuthDeg)
+{
+    if (AcceptSunCommand()) { Sun->SetActorRotation(DvtSun::ToRotation(ElevationDeg,AzimuthDeg)); }
+}
+
+void ADvtPlayerController::ResetSun()
+{
+    if (AcceptSunCommand()) { Sun->SetActorRotation(LevelSunRotation); }
+}
+
+void ADvtPlayerController::GetSunAngles(float& ElevationDeg, float& AzimuthDeg) const
+{
+    const auto Angles = Sun.IsValid() ? DvtSun::FromRotation(Sun->GetActorRotation()) : DvtSun::FAngles{};
+    ElevationDeg = Angles.ElevationDeg;
+    AzimuthDeg = Angles.AzimuthDeg;
 }
 
 void ADvtPlayerController::OnPossess(APawn* InPawn)
