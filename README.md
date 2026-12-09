@@ -40,6 +40,19 @@ Hands follow tracked wrist positions independently of car selection and disappea
 
 During Play, PageUp / PageDown select the previous / next car; [ / ] select the previous / next variant. Relative commands wrap around and have separate car and variant cooldowns (default 0.5 s). Direct `SelectCar(index)` and `SelectVariant(index)` commands bypass cooldowns. Repeating the current index does nothing. A car switch retains the requested variant index, displaying the last available variant if the new car has fewer; returning to the original car restores the requested index. Selection only changes visuals and wheel mesh, including while driving. Quest 3 + buck validation is T-03 and remains `not-tested`.
 
+## Static view
+
+Open `Content/Samples/Maps/L_StaticView` for a sample with two overlapping car hierarchies. To set up a level, use `BP_DvtGameMode` and place one `ADvtStaticCarSet`. Position the set at the vehicle origin in the shared SgRP frame, with the same orientation and unit scale. Match the `AlignPoint1`–`AlignPoint4` and `DriverOrigin` local transforms and `Alignment.FloorLocalZCm` to `BP_SampleVehicle` to reuse alignment saved in `L_Calibrate`.
+
+In the set's `Cars` list, pick each imported Datasmith car's root Actor and set its `DisplayName`. Give each entry its own root, with its parts attached below it. Keep all car roots separate from one another in the attachment tree. The sample uses ordinary level Actors. During Play, PageUp / PageDown or the operator window select the visible car. The observer panel shows its name. The operator window also offers alignment reapplication, hand status, and sun control. Use a Movable directional light with **Atmosphere Sun Light** enabled for the sun controls. Quest 3 validation is T-10, `not-tested`.
+
+## Hand mesh
+
+1. Open `Content/Samples/Blueprints/BP_DvtVRPawn`, the default Pawn in `BP_DvtGameMode` for driving and static viewing.
+2. Select the inherited `LeftTrackedHand` or `RightTrackedHand` component and assign its **Skeletal Mesh**.
+3. In `BoneNameMappings`, map each tracked bone to the matching bone in the skeletal mesh. Set `MaterialOverride` if the hand needs a different material. Adjust `TrackedHandRotationOffset` if needed to align the mesh with the tracked wrist.
+4. Compile and save the Blueprint, then start Play to preview. An empty Skeletal Mesh uses the Meta runtime hand.
+
 ## Buck alignment
 
 `Plugins/VRCalibrationKit` is copied unchanged from [VRCalibrationKit commit e915647](https://github.com/bssani/VRCalibrationKit/tree/e915647/Plugins/VRCalibrationKit). Print marker PDFs from that repository's `Docs/Markers/` at **100% scale, 60 mm**. Attach markers to fixed parts of the seating buck. Default marker IDs are 1–4, matching `AlignPoint1`–`AlignPoint4` on the vehicle, in `Order` 1–4.

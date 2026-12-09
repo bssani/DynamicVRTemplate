@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "WheeledVehiclePawn.h"
+#include "Cars/DvtCarSelection.h"
 #include "Cars/DvtSelectionLogic.h"
 #include "DvtVehicle.generated.h"
 
@@ -15,7 +16,7 @@ class UVRCalAlignPointComponent;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDvtSelectionChanged, int32, CarIndex, int32, VariantIndex);
 
 UCLASS()
-class DYNAMICVRTEMPLATE_API ADvtVehicle : public AWheeledVehiclePawn
+class DYNAMICVRTEMPLATE_API ADvtVehicle : public AWheeledVehiclePawn, public IDvtCarSelection
 {
     GENERATED_BODY()
 public:
@@ -53,11 +54,11 @@ public:
     FDvtSelectionChanged OnSelectionChanged;
 
     UFUNCTION(BlueprintCallable, Category="Cars")
-    void SelectCar(int32 Index);
+    virtual void SelectCar(int32 Index) override;
     UFUNCTION(BlueprintCallable, Category="Cars")
-    void NextCar();
+    virtual void NextCar() override;
     UFUNCTION(BlueprintCallable, Category="Cars")
-    void PreviousCar();
+    virtual void PreviousCar() override;
     UFUNCTION(BlueprintCallable, Category="Cars")
     void SelectVariant(int32 Index);
     UFUNCTION(BlueprintCallable, Category="Cars")
@@ -65,11 +66,11 @@ public:
     UFUNCTION(BlueprintCallable, Category="Cars")
     void PreviousVariant();
     UFUNCTION(BlueprintPure, Category="Cars")
-    int32 GetCarIndex() const { return Selection.CarIndex; }
+    virtual int32 GetCarIndex() const override { return Selection.CarIndex; }
     UFUNCTION(BlueprintPure, Category="Cars")
-    int32 GetCarCount() const { return Cars.Num(); }
+    virtual int32 GetCarCount() const override { return Cars.Num(); }
     UFUNCTION(BlueprintPure, Category="Cars")
-    FText GetCarName() const;
+    virtual FText GetCarName() const override;
     UFUNCTION(BlueprintPure, Category="Cars")
     int32 GetVariantIndex() const { return Selection.VariantIndex; }
     UFUNCTION(BlueprintPure, Category="Cars")
@@ -77,11 +78,11 @@ public:
     UFUNCTION(BlueprintPure, Category="Cars")
     FText GetVariantName() const;
 
-    FDvtCommandDecision CanSelectCar(int32 Index) const { return Selection.CanSelectCar(Index); }
+    virtual FDvtCommandDecision CanSelectCar(int32 Index) const override { return Selection.CanSelectCar(Index); }
     FDvtCommandDecision CanSelectVariant(int32 Index) const { return Selection.CanSelectVariant(Index); }
-    FDvtCommandDecision CanStepCar() const { return Selection.CanStepCar(ReadSwitchTimeSeconds(), SwitchCooldownSeconds); }
+    virtual FDvtCommandDecision CanStepCar() const override { return Selection.CanStepCar(ReadSwitchTimeSeconds(), SwitchCooldownSeconds); }
     FDvtCommandDecision CanStepVariant() const { return Selection.CanStepVariant(ReadSwitchTimeSeconds(), SwitchCooldownSeconds); }
-    FText GetCarNameAt(int32 Index) const;
+    virtual FText GetCarNameAt(int32 Index) const override;
     FText GetVariantNameAt(int32 Index) const;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Drive")

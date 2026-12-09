@@ -48,7 +48,7 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UTextureRenderTarget2D> RenderTarget;
     UPROPERTY(Transient)
-    TWeakObjectPtr<ADvtVehicle> Vehicle;
+    TWeakObjectPtr<AActor> CarSource;
     FWidgetRenderer* WidgetRenderer = nullptr;
     TSharedPtr<SWidget> SlateWidget;
     DvtSpectator::FLayout ScreenLayout;

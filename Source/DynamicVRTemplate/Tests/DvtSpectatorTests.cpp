@@ -114,18 +114,18 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtSpectatorStartTest, "DynamicVRTemplate.S5.E
 bool FDvtSpectatorStartTest::RunTest(const FString&)
 {
     FSpectatorWorld F;
-    TestNull(TEXT("No vehicles"), DvtSpectator::FindVehicle(F.World));
+    TestNull(TEXT("No vehicles"), DvtSpectator::FindSource(F.World));
     auto* Vehicle = F.World->SpawnActor<ADvtVehicle>();
-    TestNull(TEXT("Empty Cars"), DvtSpectator::FindVehicle(F.World));
+    TestNull(TEXT("Empty Cars"), DvtSpectator::FindSource(F.World));
     F.Car(Vehicle, TEXT("Sample A"), {});
     F.Car(Vehicle, TEXT("Sample B"), {});
-    TestNull(TEXT("Selection not ready"), DvtSpectator::FindVehicle(F.World));
+    TestNull(TEXT("Selection not ready"), DvtSpectator::FindSource(F.World));
     F.BeginPlay();
-    TestEqual(TEXT("One ready vehicle"), DvtSpectator::FindVehicle(F.World), Vehicle);
+    TestEqual(TEXT("One ready vehicle"), DvtSpectator::FindSource(F.World), static_cast<AActor*>(Vehicle));
     auto* Second = F.World->SpawnActor<ADvtVehicle>();
-    TestNull(TEXT("Two vehicles rejected"), DvtSpectator::FindVehicle(F.World));
+    TestNull(TEXT("Two vehicles rejected"), DvtSpectator::FindSource(F.World));
     Second->Destroy();
-    TestEqual(TEXT("One remaining vehicle"), DvtSpectator::FindVehicle(F.World), Vehicle);
+    TestEqual(TEXT("One remaining vehicle"), DvtSpectator::FindSource(F.World), static_cast<AActor*>(Vehicle));
     return true;
 }
 
