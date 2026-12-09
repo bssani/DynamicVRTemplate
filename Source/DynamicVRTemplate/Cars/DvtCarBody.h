@@ -5,7 +5,7 @@
 #include "DvtCarBody.generated.h"
 
 class UStaticMesh;
-class UDvtHoodVariantComponent;
+class UDvtVariantComponent;
 class USceneComponent;
 
 UCLASS()
@@ -23,14 +23,14 @@ public:
     FTransform SteeringWheelMeshTransform;
 
     void PrepareForSelection();
-    void ApplyHood(int32 Index);
+    void ApplyVariant(int32 Index);
     void RestoreVisibility();
-    int32 GetHoodCount() const { return Hoods.Num(); }
-    FText GetHoodName(int32 Index) const;
+    int32 GetVariantCount() const { return Variants.Num(); }
+    FText GetVariantName(int32 Index) const;
 
 private:
     UPROPERTY(Transient)
-    TArray<TObjectPtr<UDvtHoodVariantComponent>> Hoods;
+    TArray<TObjectPtr<UDvtVariantComponent>> Variants;
     struct FVisibility
     {
         TWeakObjectPtr<USceneComponent> Component;

@@ -6,7 +6,7 @@
 #include "Drive/DvtPlayerController.h"
 #include "Drive/DvtVehicle.h"
 #include "Cars/DvtCarBody.h"
-#include "Cars/DvtHoodVariantComponent.h"
+#include "Cars/DvtVariantComponent.h"
 #include "Tests/DvtTrackedHandTestAccess.h"
 #include "UI/DvtUiStyle.h"
 #include "VRCalAlignmentComponent.h"
@@ -116,9 +116,9 @@ namespace
                 Car->AttachToActor(Vehicle,FAttachmentTransformRules::SnapToTargetNotIncludingScale);
                 for (int32 I = 0; I < Count; ++I)
                 {
-                    auto* Hood = NewObject<UDvtHoodVariantComponent>(Car);
-                    Car->AddInstanceComponent(Hood); Hood->SetupAttachment(Car->GetRootComponent());
-                    Hood->SortOrder = I; Hood->RegisterComponent();
+                    auto* Variant = NewObject<UDvtVariantComponent>(Car);
+                    Car->AddInstanceComponent(Variant); Variant->SetupAttachment(Car->GetRootComponent());
+                    Variant->SortOrder = I; Variant->RegisterComponent();
                 }
                 Vehicle->Cars.Add(Car);
             }
@@ -169,26 +169,26 @@ bool FDvtOperatorGates::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtOperatorPredicates,"DynamicVRTemplate.S6.E3E4.Predicates",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FDvtOperatorPredicates::RunTest(const FString&)
 {
-    for (int32 Cars : {0,1,3}) for (int32 Hoods : {0,1,2}) for (double Now : {0.0,0.4,0.5})
+    for (int32 Cars : {0,1,3}) for (int32 Variants : {0,1,2}) for (double Now : {0.0,0.4,0.5})
     {
-        DvtSelection::FSelection S; TArray<int32> Counts; Counts.Init(Hoods,Cars); S.Initialize(Counts,0);
-        S.LastCarTime = S.LastHoodTime = 0;
+        DvtSelection::FSelection S; TArray<int32> Counts; Counts.Init(Variants,Cars); S.Initialize(Counts,0);
+        S.LastCarTime = S.LastVariantTime = 0;
         for (int32 I = -1; I <= Cars; ++I)
         {
             auto Copy = S;
             TestEqual(TEXT("Car select gate matches command"),S.CanSelectCar(I).bAccepted,Copy.SelectCar(I,Now));
         }
-        for (int32 I = -1; I <= Hoods; ++I)
+        for (int32 I = -1; I <= Variants; ++I)
         {
             auto Copy = S;
-            TestEqual(TEXT("Hood select gate matches command"),S.CanSelectHood(I).bAccepted,Copy.SelectHood(I,Now));
+            TestEqual(TEXT("Variant select gate matches command"),S.CanSelectVariant(I).bAccepted,Copy.SelectVariant(I,Now));
         }
         for (int32 Direction : {-1,1})
         {
             auto Copy = S;
             TestEqual(TEXT("Car step gate matches command"),S.CanStepCar(Now,0.5).bAccepted,Copy.StepCar(Direction,Now,0.5));
             Copy = S;
-            TestEqual(TEXT("Hood step gate matches command"),S.CanStepHood(Now,0.5).bAccepted,Copy.StepHood(Direction,Now,0.5));
+            TestEqual(TEXT("Variant step gate matches command"),S.CanStepVariant(Now,0.5).bAccepted,Copy.StepVariant(Direction,Now,0.5));
         }
     }
     DvtSelection::FSelection S; S.Initialize({2,2,2},0);
@@ -199,9 +199,9 @@ bool FDvtOperatorPredicates::RunTest(const FString&)
     TestEqual(TEXT("Current tooltip"),S.CanSelectCar(1).Reason,FString(TEXT("Current")));
     S.Initialize({1},0);
     TestEqual(TEXT("Single car tooltip"),S.CanStepCar(0,0.5).Reason,FString(TEXT("Only one car")));
-    TestEqual(TEXT("Single hood tooltip"),S.CanStepHood(0,0.5).Reason,FString(TEXT("Only one hood")));
+    TestEqual(TEXT("Single variant tooltip"),S.CanStepVariant(0,0.5).Reason,FString(TEXT("Only one variant")));
     S.Initialize({0},0);
-    TestEqual(TEXT("No hood tooltip"),S.CanStepHood(0,0.5).Reason,FString(TEXT("No hoods")));
+    TestEqual(TEXT("No variant tooltip"),S.CanStepVariant(0,0.5).Reason,FString(TEXT("No variants")));
     S.Initialize({},0);
     TestEqual(TEXT("No cars tooltip"),S.CanStepCar(0,0.5).Reason,FString(TEXT("No cars in this vehicle")));
     DvtDrive::FResetSequence Reset;
@@ -219,16 +219,16 @@ bool FDvtOperatorPredicates::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtOperatorDispatch,"DynamicVRTemplate.S6.E2E5E8.Dispatch",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FDvtOperatorDispatch::RunTest(const FString&)
 {
-    const ECommand Commands[] = {ECommand::PreviousCar,ECommand::NextCar,ECommand::PreviousHood,ECommand::NextHood,ECommand::Reset,ECommand::Reapply};
+    const ECommand Commands[] = {ECommand::PreviousCar,ECommand::NextCar,ECommand::PreviousVariant,ECommand::NextVariant,ECommand::Reset,ECommand::Reapply};
     for (ECommand Command : Commands)
     {
         FOperatorWorld KeyWorld, ButtonWorld;
         auto* C = KeyWorld.Controller;
         C->PreviousCarAction = NewObject<UInputAction>(C); C->NextCarAction = NewObject<UInputAction>(C);
-        C->PreviousHoodAction = NewObject<UInputAction>(C); C->NextHoodAction = NewObject<UInputAction>(C);
+        C->PreviousVariantAction = NewObject<UInputAction>(C); C->NextVariantAction = NewObject<UInputAction>(C);
         C->ResetAction = NewObject<UInputAction>(C); C->ReapplyAlignmentAction = NewObject<UInputAction>(C);
         UInputAction* Action = Command == ECommand::PreviousCar ? C->PreviousCarAction.Get() : Command == ECommand::NextCar ? C->NextCarAction.Get()
-            : Command == ECommand::PreviousHood ? C->PreviousHoodAction.Get() : Command == ECommand::NextHood ? C->NextHoodAction.Get()
+            : Command == ECommand::PreviousVariant ? C->PreviousVariantAction.Get() : Command == ECommand::NextVariant ? C->NextVariantAction.Get()
             : Command == ECommand::Reset ? C->ResetAction.Get() : C->ReapplyAlignmentAction.Get();
         auto* Inputs = NewObject<UEnhancedInputComponent>(C); C->InputComponent = Inputs; C->SetupInputComponent();
         int32 KeyReapply = 0, ButtonReapply = 0, Focus = 0, Bindings = 0;
@@ -246,9 +246,9 @@ bool FDvtOperatorDispatch::RunTest(const FString&)
         ButtonWorld.Subsystem->PressButton({Command});
         TestEqual(TEXT("Exactly one key binding"),Bindings,1);
         TestEqual(TEXT("Same resulting car"),ButtonWorld.Vehicle->GetCarIndex(),KeyWorld.Vehicle->GetCarIndex());
-        TestEqual(TEXT("Same resulting hood"),ButtonWorld.Vehicle->GetHoodIndex(),KeyWorld.Vehicle->GetHoodIndex());
+        TestEqual(TEXT("Same resulting variant"),ButtonWorld.Vehicle->GetVariantIndex(),KeyWorld.Vehicle->GetVariantIndex());
         TestEqual(TEXT("Same car cooldown"),ButtonWorld.Vehicle->CanStepCar().bAccepted,KeyWorld.Vehicle->CanStepCar().bAccepted);
-        TestEqual(TEXT("Same hood cooldown"),ButtonWorld.Vehicle->CanStepHood().bAccepted,KeyWorld.Vehicle->CanStepHood().bAccepted);
+        TestEqual(TEXT("Same variant cooldown"),ButtonWorld.Vehicle->CanStepVariant().bAccepted,KeyWorld.Vehicle->CanStepVariant().bAccepted);
         TestTrue(TEXT("Same reset phase"),FDvtOperatorTestAccess::Phase(C) == FDvtOperatorTestAccess::Phase(ButtonWorld.Controller));
         TestEqual(TEXT("Same reapply calls"),ButtonReapply,KeyReapply);
         TestEqual(TEXT("Focus restored once"),Focus,1);
@@ -256,14 +256,14 @@ bool FDvtOperatorDispatch::RunTest(const FString&)
     }
     FOperatorWorld F;
     int32 Focus = 0; FDvtOperatorTestAccess::Focus(F.Subsystem,[&]() { ++Focus; });
-    F.Subsystem->PressButton({ECommand::SelectHood,2});
+    F.Subsystem->PressButton({ECommand::SelectVariant,2});
     F.Subsystem->PressButton({ECommand::SelectCar,1});
-    TestEqual(TEXT("Clamped hood"),F.Vehicle->GetHoodIndex(),1);
+    TestEqual(TEXT("Clamped variant"),F.Vehicle->GetVariantIndex(),1);
     F.Subsystem->PressButton({ECommand::SelectCar,2});
     TestEqual(TEXT("Third car selected"),F.Vehicle->GetCarIndex(),2);
     TestTrue(TEXT("Current selection style"),Style(F.Controller,{ECommand::SelectCar,2}) == EStyle::Current);
     F.Subsystem->PressButton({ECommand::SelectCar,0});
-    TestEqual(TEXT("Requested hood restored"),F.Vehicle->GetHoodIndex(),2);
+    TestEqual(TEXT("Requested variant restored"),F.Vehicle->GetVariantIndex(),2);
     F.Subsystem->PressButton({ECommand::SelectCar,0});
     TestEqual(TEXT("Rejected current command still restores focus"),Focus,5);
     return true;
@@ -275,11 +275,11 @@ bool FDvtOperatorStatus::RunTest(const FString&)
     FOperatorWorld F;
     auto Status = ReadStatus(F.Controller);
     TestEqual(TEXT("Empty car name fallback and count"),Status.Car,FString(TEXT("Car 1 (1/3)")));
-    TestEqual(TEXT("Empty hood name fallback and count"),Status.Hood,FString(TEXT("Hood 1 (1/3)")));
+    TestEqual(TEXT("Empty variant name fallback and count"),Status.Variant,FString(TEXT("Variant 1 (1/3)")));
     F.Vehicle->Cars[0]->DisplayName = FText::FromString(TEXT("Sample"));
     TestEqual(TEXT("Authored car name"),ReadStatus(F.Controller).Car,FString(TEXT("Sample (1/3)")));
     F.Controller->SelectCar(2);
-    TestEqual(TEXT("No hoods state"),ReadStatus(F.Controller).Hood,FString(TEXT("No hoods")));
+    TestEqual(TEXT("No variants state"),ReadStatus(F.Controller).Variant,FString(TEXT("No variants")));
     TestEqual(TEXT("Applied state"),AlignmentText(true,true,false,TEXT(""),false),FString(TEXT("Applied")));
     TestEqual(TEXT("Reason unchanged with anchor suffix"),AlignmentText(true,false,true,TEXT("Check origin"),true),FString(TEXT("Needs check \u2014 Check origin \u00b7 Finding anchor\u2026")));
     TestEqual(TEXT("No saved state"),AlignmentText(true,false,false,TEXT(""),false),FString(TEXT("No saved alignment")));
@@ -313,7 +313,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtOperatorDesign,"DynamicVRTemplate.S6.E11E12
 bool FDvtOperatorDesign::RunTest(const FString&)
 {
     FOperatorWorld F;
-    const ECommand Commands[] = {ECommand::PreviousCar,ECommand::NextCar,ECommand::PreviousHood,ECommand::NextHood,ECommand::SelectCar,ECommand::SelectHood,ECommand::Reset,ECommand::Reapply};
+    const ECommand Commands[] = {ECommand::PreviousCar,ECommand::NextCar,ECommand::PreviousVariant,ECommand::NextVariant,ECommand::SelectCar,ECommand::SelectVariant,ECommand::Reset,ECommand::Reapply};
     for (EVRCalAlignmentState State : {EVRCalAlignmentState::Applied,EVRCalAlignmentState::NeedsCheck,EVRCalAlignmentState::NoSavedValue})
     {
         F.Vehicle->Alignment->State = State;
@@ -509,7 +509,7 @@ bool FDvtParkedLifecycle::RunTest(const FString&)
     TestTrue(TEXT("Reset preserves Park"),Vehicle->IsParked() && Movement->IsParked());
 
     F.Controller->Park();
-    F.Controller->SelectHood(1);
+    F.Controller->SelectVariant(1);
     F.Controller->SelectCar(1);
     TestTrue(TEXT("Selection preserves Park"),F.Vehicle->IsParked() && F.Vehicle->GetVehicleMovementComponent()->IsParked());
     return true;

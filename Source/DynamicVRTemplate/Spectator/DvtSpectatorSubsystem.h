@@ -26,7 +26,7 @@ public:
     UPROPERTY(Config, EditAnywhere, Category="Spectator|Style", meta=(ClampMin="1"))
     int32 CarFontSize = 40;
     UPROPERTY(Config, EditAnywhere, Category="Spectator|Style", meta=(ClampMin="1"))
-    int32 HoodFontSize = 36;
+    int32 VariantFontSize = 36;
     UPROPERTY(Config, EditAnywhere, Category="Spectator|Style")
     FLinearColor BackgroundColor = DvtUiStyle::Background;
     UPROPERTY(Config, EditAnywhere, Category="Spectator|Style")

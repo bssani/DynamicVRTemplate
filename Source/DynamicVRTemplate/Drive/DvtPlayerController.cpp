@@ -145,8 +145,8 @@ void ADvtPlayerController::SetupInputComponent()
         if (ReapplyAlignmentAction) { Inputs->BindAction(ReapplyAlignmentAction, ETriggerEvent::Started, this, &ADvtPlayerController::ReapplyAlignment); }
         if (PreviousCarAction) { Inputs->BindAction(PreviousCarAction, ETriggerEvent::Started, this, &ADvtPlayerController::PreviousCar); }
         if (NextCarAction) { Inputs->BindAction(NextCarAction, ETriggerEvent::Started, this, &ADvtPlayerController::NextCar); }
-        if (PreviousHoodAction) { Inputs->BindAction(PreviousHoodAction, ETriggerEvent::Started, this, &ADvtPlayerController::PreviousHood); }
-        if (NextHoodAction) { Inputs->BindAction(NextHoodAction, ETriggerEvent::Started, this, &ADvtPlayerController::NextHood); }
+        if (PreviousVariantAction) { Inputs->BindAction(PreviousVariantAction, ETriggerEvent::Started, this, &ADvtPlayerController::PreviousVariant); }
+        if (NextVariantAction) { Inputs->BindAction(NextVariantAction, ETriggerEvent::Started, this, &ADvtPlayerController::NextVariant); }
     }
 }
 
@@ -186,10 +186,10 @@ void ADvtPlayerController::BrakeCompleted(const FInputActionValue&) { Brake(FInp
 
 void ADvtPlayerController::PreviousCar() { if (IsValid(Vehicle)) { Vehicle->PreviousCar(); } }
 void ADvtPlayerController::SelectCar(int32 Index) { if (IsValid(Vehicle)) { Vehicle->SelectCar(Index); } }
-void ADvtPlayerController::SelectHood(int32 Index) { if (IsValid(Vehicle)) { Vehicle->SelectHood(Index); } }
+void ADvtPlayerController::SelectVariant(int32 Index) { if (IsValid(Vehicle)) { Vehicle->SelectVariant(Index); } }
 void ADvtPlayerController::NextCar() { if (IsValid(Vehicle)) { Vehicle->NextCar(); } }
-void ADvtPlayerController::PreviousHood() { if (IsValid(Vehicle)) { Vehicle->PreviousHood(); } }
-void ADvtPlayerController::NextHood() { if (IsValid(Vehicle)) { Vehicle->NextHood(); } }
+void ADvtPlayerController::PreviousVariant() { if (IsValid(Vehicle)) { Vehicle->PreviousVariant(); } }
+void ADvtPlayerController::NextVariant() { if (IsValid(Vehicle)) { Vehicle->NextVariant(); } }
 void ADvtPlayerController::Park() { if (IsValid(Vehicle)) { Vehicle->SetParked(true); } }
 void ADvtPlayerController::Drive() { if (IsValid(Vehicle)) { Vehicle->SetParked(false); } }
 

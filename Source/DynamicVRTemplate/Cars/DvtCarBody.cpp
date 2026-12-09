@@ -1,5 +1,5 @@
 #include "Cars/DvtCarBody.h"
-#include "Cars/DvtHoodVariantComponent.h"
+#include "Cars/DvtVariantComponent.h"
 #include "Cars/DvtSelectionLogic.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SceneComponent.h"
@@ -20,23 +20,23 @@ void ADvtCarBody::PrepareForSelection()
         // Visual bodies must never collide with their own vehicle (S3 D3).
         if (auto* Primitive = Cast<UPrimitiveComponent>(Component)) { Primitive->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
     }
-    GetComponents(Hoods);
-    Hoods.Sort([](const UDvtHoodVariantComponent& A, const UDvtHoodVariantComponent& B)
+    GetComponents(Variants);
+    Variants.Sort([](const UDvtVariantComponent& A, const UDvtVariantComponent& B)
     {
-        return DvtSelection::HoodLess(A.SortOrder, A.GetName(), B.SortOrder, B.GetName());
+        return DvtSelection::VariantLess(A.SortOrder, A.GetName(), B.SortOrder, B.GetName());
     });
 }
 
-void ADvtCarBody::ApplyHood(int32 Index)
+void ADvtCarBody::ApplyVariant(int32 Index)
 {
     for (const FVisibility& Saved : OriginalVisibility)
     {
         USceneComponent* Component = Saved.Component.Get();
         if (!Component) { continue; }
         bool bVisible = Saved.bVisible;
-        for (int32 I = 0; I < Hoods.Num(); ++I)
+        for (int32 I = 0; I < Variants.Num(); ++I)
         {
-            if (IsValid(Hoods[I]) && I != Index && (Component == Hoods[I] || Component->IsAttachedTo(Hoods[I])))
+            if (IsValid(Variants[I]) && I != Index && (Component == Variants[I] || Component->IsAttachedTo(Variants[I])))
             {
                 bVisible = false;
                 break;
@@ -47,9 +47,9 @@ void ADvtCarBody::ApplyHood(int32 Index)
     }
 }
 
-FText ADvtCarBody::GetHoodName(int32 Index) const
+FText ADvtCarBody::GetVariantName(int32 Index) const
 {
-    return Hoods.IsValidIndex(Index) && IsValid(Hoods[Index]) ? Hoods[Index]->DisplayName : FText::GetEmpty();
+    return Variants.IsValidIndex(Index) && IsValid(Variants[Index]) ? Variants[Index]->DisplayName : FText::GetEmpty();
 }
 
 void ADvtCarBody::RestoreVisibility()

@@ -4,7 +4,7 @@
 #include "Spectator/DvtSpectatorSubsystem.h"
 #include "UI/DvtUiStyle.h"
 #include "Cars/DvtCarBody.h"
-#include "Cars/DvtHoodVariantComponent.h"
+#include "Cars/DvtVariantComponent.h"
 #include "Drive/DvtVehicle.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -43,19 +43,19 @@ namespace
             GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
             World->InitializeActorsForPlay(FURL());
         }
-        ADvtCarBody* Car(ADvtVehicle* Vehicle, const TCHAR* Name, const TArray<FString>& Hoods)
+        ADvtCarBody* Car(ADvtVehicle* Vehicle, const TCHAR* Name, const TArray<FString>& Variants)
         {
             auto* Car = World->SpawnActor<ADvtCarBody>();
             Car->AttachToActor(Vehicle, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
             Car->DisplayName = FText::FromString(Name);
-            for (int32 Index = 0; Index < Hoods.Num(); ++Index)
+            for (int32 Index = 0; Index < Variants.Num(); ++Index)
             {
-                auto* Hood = NewObject<UDvtHoodVariantComponent>(Car);
-                Car->AddInstanceComponent(Hood);
-                Hood->SetupAttachment(Car->GetRootComponent());
-                Hood->SortOrder = Index;
-                Hood->DisplayName = FText::FromString(Hoods[Index]);
-                Hood->RegisterComponent();
+                auto* Variant = NewObject<UDvtVariantComponent>(Car);
+                Car->AddInstanceComponent(Variant);
+                Variant->SetupAttachment(Car->GetRootComponent());
+                Variant->SortOrder = Index;
+                Variant->DisplayName = FText::FromString(Variants[Index]);
+                Variant->RegisterComponent();
             }
             Vehicle->Cars.Add(Car);
             return Car;
@@ -138,25 +138,25 @@ bool FDvtSpectatorNamesTest::RunTest(const FString&)
     F.Car(Vehicle, TEXT(""), {TEXT(""),TEXT("Raised")});
     F.Car(Vehicle, TEXT("Sample C"), {});
     F.BeginPlay();
-    Vehicle->SelectHood(1);
+    Vehicle->SelectVariant(1);
     auto Panel = DvtSpectator::ReadPanel(*Vehicle);
     TestEqual(TEXT("Car name only"), Panel.Car.ToString(), FString(TEXT("Sample A")));
-    TestEqual(TEXT("Selected hood name only"), Panel.Hood.ToString(), FString(TEXT("High")));
-    TestTrue(TEXT("Hood group visible"), Panel.bShowHood);
+    TestEqual(TEXT("Selected variant name only"), Panel.Variant.ToString(), FString(TEXT("High")));
+    TestTrue(TEXT("Variant group visible"), Panel.bShowVariant);
     Vehicle->SwitchCooldownSeconds = 0;
-    Vehicle->NextHood();
-    TestEqual(TEXT("Next hood refreshes"), DvtSpectator::ReadPanel(*Vehicle).Hood.ToString(), FString(TEXT("Low")));
+    Vehicle->NextVariant();
+    TestEqual(TEXT("Next variant refreshes"), DvtSpectator::ReadPanel(*Vehicle).Variant.ToString(), FString(TEXT("Low")));
     Vehicle->NextCar();
     Panel = DvtSpectator::ReadPanel(*Vehicle);
     TestEqual(TEXT("Empty car fallback"), Panel.Car.ToString(), FString(TEXT("Car 2")));
-    TestEqual(TEXT("Empty hood fallback"), Panel.Hood.ToString(), FString(TEXT("Hood 1")));
-    Vehicle->NextHood();
-    TestEqual(TEXT("New car hood refreshed"), DvtSpectator::ReadPanel(*Vehicle).Hood.ToString(), FString(TEXT("Raised")));
+    TestEqual(TEXT("Empty variant fallback"), Panel.Variant.ToString(), FString(TEXT("Variant 1")));
+    Vehicle->NextVariant();
+    TestEqual(TEXT("New car variant refreshed"), DvtSpectator::ReadPanel(*Vehicle).Variant.ToString(), FString(TEXT("Raised")));
     Vehicle->NextCar();
     Panel = DvtSpectator::ReadPanel(*Vehicle);
     TestEqual(TEXT("Next car name"), Panel.Car.ToString(), FString(TEXT("Sample C")));
-    TestFalse(TEXT("No hood hides group and separator"), Panel.bShowHood);
-    TestTrue(TEXT("No hood text"), Panel.Hood.IsEmpty());
+    TestFalse(TEXT("No variant hides group and separator"), Panel.bShowVariant);
+    TestTrue(TEXT("No variant text"), Panel.Variant.IsEmpty());
     return true;
 }
 
@@ -168,7 +168,7 @@ bool FDvtSpectatorTextTest::RunTest(const FString&)
     const auto Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
     for (bool bCar : {true,false})
     {
-        const auto Font = FCoreStyle::GetDefaultFontStyle(bCar ? "Bold" : "Regular", bCar ? S->CarFontSize : S->HoodFontSize);
+        const auto Font = FCoreStyle::GetDefaultFontStyle(bCar ? "Bold" : "Regular", bCar ? S->CarFontSize : S->VariantFontSize);
         const float LineHeight = Measure->GetMaxCharacterHeight(Font);
         for (int32 Length : {24,60})
         {
@@ -193,7 +193,7 @@ bool FDvtSpectatorConfigTest::RunTest(const FString&)
 {
     auto* CDO = GetMutableDefault<UDvtSpectatorSubsystem>();
     TestEqual(TEXT("Game config"), CDO->GetClass()->ClassConfigName, FName(TEXT("Game")));
-    for (const TCHAR* Name : {TEXT("EyeAspect"),TEXT("MinPanelWidth"),TEXT("RedrawsPerSecond"),TEXT("HeadingFontSize"),TEXT("CarFontSize"),TEXT("HoodFontSize"),TEXT("BackgroundColor"),TEXT("TextColor"),TEXT("SecondaryTextColor"),TEXT("LineColor")})
+    for (const TCHAR* Name : {TEXT("EyeAspect"),TEXT("MinPanelWidth"),TEXT("RedrawsPerSecond"),TEXT("HeadingFontSize"),TEXT("CarFontSize"),TEXT("VariantFontSize"),TEXT("BackgroundColor"),TEXT("TextColor"),TEXT("SecondaryTextColor"),TEXT("LineColor")})
     {
         const auto* Property = CDO->GetClass()->FindPropertyByName(FName(Name));
         TestTrue(Name, Property && Property->HasAnyPropertyFlags(CPF_Config));

@@ -1,7 +1,7 @@
 # DynamicVRTemplate
 
 Seated VR driving on a physical seating buck (Unreal Engine 5.8.4, Meta Quest 3 over Link, hand tracking, Chaos Vehicles).
-The driver sits in a physical buck with a steering wheel and pedals and drives a virtual car. Car body designs and hood variants can be switched at runtime. A spectator view goes to the PC monitor and an operator window controls the session; nothing is shown as text inside the headset.
+The driver sits in a physical buck with a steering wheel and pedals and drives a virtual car. Car body designs and variants can be switched at runtime. A spectator view goes to the PC monitor and an operator window controls the session; nothing is shown as text inside the headset.
 
 Status: S5 spectator screen. Device testing remains not-tested. See [Docs/Plan.md](Docs/Plan.md) (Korean).
 
@@ -28,17 +28,17 @@ The sample SportsCar and PhysicsMaterials assets under `Content/Vehicles/` come 
 
 Enable `bParked` in the vehicle's **Drive** settings to start Play parked. `ParkMaxSpeedKmh` sets the Park button's forward and reverse speed limit, which defaults to 5 km/h. Above that limit, Park is disabled. While parked, Chaos holds the wheels and both pedals are ignored. The buck wheel still steers the front wheels and turns the virtual steering wheel. **Drive** releases parking, and **Reset vehicle** preserves the current mode.
 
-## Cars and hoods
+## Cars and variants
 
 Create a Blueprint with `ADvtCarBody` as its parent. Add body meshes under its root and set `DisplayName`. Place each car in the driving level and attach it to the sample vehicle with zero relative location and rotation, and unit scale: car origin equals vehicle origin. Assign these level instances to the vehicle's `Cars` array in the desired selection order. All cars share the existing chassis physics and driver origin; car primitives have collision disabled at BeginPlay. When cars exist, the vehicle's own primitives outside `SteeringWheelPivot` are hidden unless `bHideChassisWhenCarsExist` is disabled. This includes its original static body meshes, which stay available when no cars are configured. Original game-hidden flags are restored at EndPlay.
 
-For each hood option, add a `DvtHoodVariantComponent` and attach its meshes beneath it. Set its `DisplayName` and `SortOrder`. Hood indices follow ascending `SortOrder`, then case-sensitive component name for ties. A car may have no hood variants. The sample cars have three and two hood options. Parts that were authored with visibility disabled stay hidden when their car or hood is selected.
+For each variant, add a `DvtVariantComponent` and attach its meshes beneath it. Set its `DisplayName` and `SortOrder`. Variant indices follow ascending `SortOrder`, then case-sensitive component name for ties. A car may have no variants. The sample cars have three and two variants. A hood is one example of a part that a variant can swap. Parts that were authored with visibility disabled stay hidden when their car or variant is selected.
 
 Set each car's `SteeringWheelMesh` and `SteeringWheelMeshTransform`. The wheel transform is relative to the vehicle's fixed `SteeringWheelPivot`; keep that pivot at the buck wheel position. If a CAD wheel mesh uses the car origin as its pivot, use `SteeringWheelMeshTransform` to offset it into the wheel pivot frame before it rotates. An empty wheel mesh hides the wheel. Set the vehicle's `SteeringLockToLockDegrees` to the physical buck wheel's actual lock-to-lock angle in degrees.
 
 Hands follow tracked wrist positions independently of car selection and disappear when tracking is lost. The VR Pawn's `TrackedHandRotationOffset` adjusts hand mesh rotation in degrees. Gripping the physical wheel can obscure optical tracking and hide the hands (T-02, `not-tested`).
 
-During Play, PageUp / PageDown select the previous / next car; [ / ] select the previous / next hood. Relative commands wrap around and have separate car and hood cooldowns (default 0.5 s). Direct `SelectCar(index)` and `SelectHood(index)` commands bypass cooldowns. Repeating the current index does nothing. A car switch retains the requested hood index, displaying the last available hood if the new car has fewer; returning to the original car restores the requested index. Selection only changes visuals and wheel mesh, including while driving. Quest 3 + buck validation is T-03 and remains `not-tested`.
+During Play, PageUp / PageDown select the previous / next car; [ / ] select the previous / next variant. Relative commands wrap around and have separate car and variant cooldowns (default 0.5 s). Direct `SelectCar(index)` and `SelectVariant(index)` commands bypass cooldowns. Repeating the current index does nothing. A car switch retains the requested variant index, displaying the last available variant if the new car has fewer; returning to the original car restores the requested index. Selection only changes visuals and wheel mesh, including while driving. Quest 3 + buck validation is T-03 and remains `not-tested`.
 
 ## Buck alignment
 
@@ -70,9 +70,9 @@ With anchors disabled, saved values are valid only while the Stage origin stays 
 
 ## Spectator screen
 
-With Quest 3 + Link active in `L_DriveTest`, the PC game window shows the participant's eye view at 4:3 on the left and the current car and hood names in an opaque panel on the right. The panel goes only to the PC spectator screen; it never appears inside the headset. It starts only when exactly one vehicle has a selected car. `L_Calibrate` keeps the engine's default spectator view. Without an active headset, the subsystem stays silent and stops trying after 30 s.
+With Quest 3 + Link active in `L_DriveTest`, the PC game window shows the participant's eye view at 4:3 on the left and the current car and variant names in an opaque panel on the right. The panel goes only to the PC spectator screen; it never appears inside the headset. It starts only when exactly one vehicle has a selected car. `L_Calibrate` keeps the engine's default spectator view. Without an active headset, the subsystem stays silent and stops trying after 30 s.
 
-Set names in `ADvtCarBody::DisplayName` and `UDvtHoodVariantComponent::DisplayName`. Empty names use `Car k` or `Hood k` (one-based). Cars without hood variants hide the entire hood group. Keep names short: **24 characters or fewer recommended**. Names wrap within the panel and use an ellipsis beyond three lines. Keyboard car and hood switches refresh the panel within 0.1 s at the default redraw rate.
+Set names in `ADvtCarBody::DisplayName` and `UDvtVariantComponent::DisplayName`. Empty names use `Car k` or `Variant k` (one-based). Cars without variants hide the entire variant group. Keep names short: **24 characters or fewer recommended**. Names wrap within the panel and use an ellipsis beyond three lines. Keyboard car and variant switches refresh the panel within 0.1 s at the default redraw rate.
 
 To override defaults, add this section to `Config/DefaultGame.ini` and reopen the editor:
 
@@ -83,7 +83,7 @@ MinPanelWidth=0.4
 RedrawsPerSecond=10
 HeadingFontSize=16
 CarFontSize=40
-HoodFontSize=36
+VariantFontSize=36
 ```
 
 `EyeAspect` defaults to 4/3. `MinPanelWidth` defaults to 0.37 of window height; the eye shrinks proportionally if the window is too narrow. The panel follows the game window's client size, including moving between monitors. `BackgroundColor`, `TextColor`, `SecondaryTextColor`, and `LineColor` also accept config overrides as linear `(R=...,G=...,B=...,A=1)` values; defaults are converted from sRGB #131a26, #eef2f7, #9aa6b8, and #2e3a4e.
@@ -92,7 +92,7 @@ In Windows Display settings, extend the desktop to the spectator monitor, then m
 
 ## Operator window
 
-Play a driving level such as `L_DriveTest` to open the separate **DynamicVRTemplate Operator** PC window. It shows the current car and hood, alignment state and reason, anchor discovery, and each hand's tracking state (`Tracked`, `Not tracked`, or `Hand tracking off`). The calibration level does not open this window. It never draws text inside the headset.
+Play a driving level such as `L_DriveTest` to open the separate **DynamicVRTemplate Operator** PC window. It shows the current car and variant, alignment state and reason, anchor discovery, and each hand's tracking state (`Tracked`, `Not tracked`, or `Hand tracking off`). The calibration level does not open this window. It never draws text inside the headset.
 
 The editor Play toolbar's **Operator** button brings the window forward, restores it after minimizing, or reopens it after Alt+F4. Stop Play to close it. Its position and client size are remembered for the next Play in the same editor session. Resize the window and scroll to reach all panels.
 
@@ -100,13 +100,13 @@ The editor Play toolbar's **Operator** button brings the window forward, restore
 |---|---|
 | Previous / next car | PageUp / PageDown |
 | Select a car from the list | No key; direct selection |
-| Previous / next hood | [ / ] |
-| Select a hood from the list | No key; direct selection |
+| Previous / next variant | [ / ] |
+| Select a variant from the list | No key; direct selection |
 | Reapply alignment | F9 |
 | Drive / Park | Operator window only |
 | Reset vehicle | Backspace |
 
-Buttons call the same controller commands as these keys. Unavailable commands are disabled with a reason in the tooltip. Relative car and hood switches use separate 0.5 s cooldowns; list selections bypass the cooldown and start a new one. The current list selection is disabled and marked **Current**. **Reapply alignment** is the only primary button, and only when alignment needs checking and anchor discovery is idle. Long names and alignment reasons use an ellipsis; hover for the full text.
+Buttons call the same controller commands as these keys. Unavailable commands are disabled with a reason in the tooltip. Relative car and variant switches use separate 0.5 s cooldowns; list selections bypass the cooldown and start a new one. The current list selection is disabled and marked **Current**. **Reapply alignment** is the only primary button, and only when alignment needs checking and anchor discovery is idle. Long names and alignment reasons use an ellipsis; hover for the full text.
 
 The window does not retain focus: after showing it or clicking a button, focus and activation return to the game window so wheel, pedal, and keyboard input can continue there. In Windows Display settings, **extend** the desktop across both monitors. Put the game/spectator window on the spectator monitor and this operator window on the operator monitor.
 

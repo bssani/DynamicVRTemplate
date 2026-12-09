@@ -2,7 +2,7 @@
 #include "Misc/AutomationTest.h"
 #include "Cars/DvtSelectionLogic.h"
 #include "Cars/DvtCarBody.h"
-#include "Cars/DvtHoodVariantComponent.h"
+#include "Cars/DvtVariantComponent.h"
 #include "Drive/DvtVehicle.h"
 #include "Drive/DvtVRPawn.h"
 #include "Tests/DvtTrackedHandTestAccess.h"
@@ -44,73 +44,73 @@ bool FDvtSelectionCooldown::RunTest(const FString&)
     TestTrue(TEXT("Startup has no cooldown"), S.StepCar(1, 0, 0.5));
     TestFalse(TEXT("0.3 s blocked"), S.StepCar(1, 0.3, 0.5));
     TestTrue(TEXT("Exactly 0.5 s accepted"), S.StepCar(1, 0.5, 0.5));
-    TestTrue(TEXT("Independent hood cooldown"), S.StepHood(1, 0.5, 0.5));
-    TestFalse(TEXT("Hood repeat blocked"), S.StepHood(1, 0.8, 0.5));
+    TestTrue(TEXT("Independent variant cooldown"), S.StepVariant(1, 0.5, 0.5));
+    TestFalse(TEXT("Variant repeat blocked"), S.StepVariant(1, 0.8, 0.5));
     TestTrue(TEXT("Absolute car bypasses cooldown"), S.SelectCar(0, 0.5));
-    TestTrue(TEXT("Absolute hood bypasses cooldown"), S.SelectHood(2, 0.5));
+    TestTrue(TEXT("Absolute variant bypasses cooldown"), S.SelectVariant(2, 0.5));
     TestFalse(TEXT("Absolute change starts car cooldown"), S.StepCar(1, 0.8, 0.5));
-    TestFalse(TEXT("Absolute change starts hood cooldown"), S.StepHood(1, 0.8, 0.5));
+    TestFalse(TEXT("Absolute change starts variant cooldown"), S.StepVariant(1, 0.8, 0.5));
     TestTrue(TEXT("Zero disables car cooldown"), S.StepCar(1, 0.8, 0));
-    TestTrue(TEXT("Zero disables hood cooldown"), S.StepHood(1, 0.8, 0));
+    TestTrue(TEXT("Zero disables variant cooldown"), S.StepVariant(1, 0.8, 0));
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtSelectionMemory, "DynamicVRTemplate.S3.E8.HoodMemory", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtSelectionMemory, "DynamicVRTemplate.S3.E8.VariantMemory", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FDvtSelectionMemory::RunTest(const FString&)
 {
     FSelection S;
     S.Initialize({3, 3, 2, 0}, 0);
-    S.SelectHood(2, 0);
+    S.SelectVariant(2, 0);
     S.SelectCar(1, 0);
-    TestEqual(TEXT("Same count retains hood"), S.HoodIndex, 2);
+    TestEqual(TEXT("Same count retains variant"), S.VariantIndex, 2);
     S.SelectCar(2, 0);
-    TestEqual(TEXT("Smaller count clamps visible hood"), S.HoodIndex, 1);
-    TestEqual(TEXT("Clamp keeps requested hood"), S.RequestedHoodIndex, 2);
-    TestFalse(TEXT("Same visible hood is no change"), S.SelectHood(1, 0));
-    TestEqual(TEXT("No-op keeps requested hood"), S.RequestedHoodIndex, 2);
+    TestEqual(TEXT("Smaller count clamps visible variant"), S.VariantIndex, 1);
+    TestEqual(TEXT("Clamp keeps requested variant"), S.RequestedVariantIndex, 2);
+    TestFalse(TEXT("Same visible variant is no change"), S.SelectVariant(1, 0));
+    TestEqual(TEXT("No-op keeps requested variant"), S.RequestedVariantIndex, 2);
     S.SelectCar(0, 0);
-    TestEqual(TEXT("Returning restores requested hood"), S.HoodIndex, 2);
+    TestEqual(TEXT("Returning restores requested variant"), S.VariantIndex, 2);
     S.SelectCar(3, 0);
-    TestEqual(TEXT("No variants"), S.HoodIndex, -1);
+    TestEqual(TEXT("No variants"), S.VariantIndex, -1);
     S.SelectCar(0, 0);
-    TestEqual(TEXT("Return from no variants"), S.HoodIndex, 2);
+    TestEqual(TEXT("Return from no variants"), S.VariantIndex, 2);
     S.SelectCar(2, 0);
-    S.SelectHood(0, 0);
-    S.SelectHood(1, 0);
+    S.SelectVariant(0, 0);
+    S.SelectVariant(1, 0);
     S.SelectCar(0, 0);
-    TestEqual(TEXT("Explicit changed hood remembered"), S.HoodIndex, 1);
+    TestEqual(TEXT("Explicit changed variant remembered"), S.VariantIndex, 1);
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtHoodCommands, "DynamicVRTemplate.S3.E9.HoodCommands", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-bool FDvtHoodCommands::RunTest(const FString&)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtVariantCommands, "DynamicVRTemplate.S3.E9.VariantCommands", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FDvtVariantCommands::RunTest(const FString&)
 {
     FSelection S;
     S.Initialize({0, 1, 3}, 0);
-    TestFalse(TEXT("Empty next"), S.StepHood(1, 0, 0));
-    TestFalse(TEXT("Empty direct"), S.SelectHood(0, 0));
+    TestFalse(TEXT("Empty next"), S.StepVariant(1, 0, 0));
+    TestFalse(TEXT("Empty direct"), S.SelectVariant(0, 0));
     S.SelectCar(1, 0);
-    TestFalse(TEXT("Single next"), S.StepHood(1, 0, 0));
+    TestFalse(TEXT("Single next"), S.StepVariant(1, 0, 0));
     S.SelectCar(2, 0);
-    TestFalse(TEXT("Same hood"), S.SelectHood(0, 0));
-    TestFalse(TEXT("Invalid negative hood"), S.SelectHood(-1, 0));
-    TestFalse(TEXT("Invalid high hood"), S.SelectHood(3, 0));
-    TestTrue(TEXT("Previous hood wraps"), S.StepHood(-1, 0, 0));
-    TestEqual(TEXT("Last hood"), S.HoodIndex, 2);
-    TestTrue(TEXT("Next hood wraps"), S.StepHood(1, 0, 0));
-    TestEqual(TEXT("First hood"), S.HoodIndex, 0);
+    TestFalse(TEXT("Same variant"), S.SelectVariant(0, 0));
+    TestFalse(TEXT("Invalid negative variant"), S.SelectVariant(-1, 0));
+    TestFalse(TEXT("Invalid high variant"), S.SelectVariant(3, 0));
+    TestTrue(TEXT("Previous variant wraps"), S.StepVariant(-1, 0, 0));
+    TestEqual(TEXT("Last variant"), S.VariantIndex, 2);
+    TestTrue(TEXT("Next variant wraps"), S.StepVariant(1, 0, 0));
+    TestEqual(TEXT("First variant"), S.VariantIndex, 0);
     S.Initialize({}, 0);
     TestEqual(TEXT("Empty car index"), S.CarIndex, -1);
     TestFalse(TEXT("Empty cars"), S.StepCar(1, 0, 0));
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtHoodOrder, "DynamicVRTemplate.S3.E10.HoodOrder", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-bool FDvtHoodOrder::RunTest(const FString&)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtVariantOrder, "DynamicVRTemplate.S3.E10.VariantOrder", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FDvtVariantOrder::RunTest(const FString&)
 {
     struct FKey { int32 Order; FString Name; };
     TArray<FKey> Keys = {{2, TEXT("Last")}, {0, TEXT("Zulu")}, {1, TEXT("Mid")}, {0, TEXT("Alpha")}};
-    Keys.Sort([](const FKey& A, const FKey& B) { return DvtSelection::HoodLess(A.Order, A.Name, B.Order, B.Name); });
+    Keys.Sort([](const FKey& A, const FKey& B) { return DvtSelection::VariantLess(A.Order, A.Name, B.Order, B.Name); });
     TestEqual(TEXT("Order zero first, name breaks ties"), Keys[0].Name, FString(TEXT("Alpha")));
     TestEqual(TEXT("Other zero follows"), Keys[1].Name, FString(TEXT("Zulu")));
     TestEqual(TEXT("Order one"), Keys[2].Order, 1);
@@ -127,7 +127,7 @@ namespace
         ADvtCarBody* A;
         ADvtCarBody* B;
         UStaticMeshComponent* Body;
-        TArray<UStaticMeshComponent*> Hoods;
+        TArray<UStaticMeshComponent*> Variants;
         FCarWorld()
         {
             const auto Values = UWorld::InitializationValues().AllowAudioPlayback(false).CreatePhysicsScene(true)
@@ -145,13 +145,13 @@ namespace
             Body = AddMesh(A, A->GetRootComponent());
             for (int32 Order : {2, 0, 1})
             {
-                auto* Hood = NewObject<UDvtHoodVariantComponent>(A);
-                A->AddInstanceComponent(Hood);
-                Hood->SortOrder = Order;
-                Hood->DisplayName = FText::AsNumber(Order);
-                Hood->SetupAttachment(A->GetRootComponent());
-                Hood->RegisterComponent();
-                Hoods.Add(AddMesh(A, Hood));
+                auto* Variant = NewObject<UDvtVariantComponent>(A);
+                A->AddInstanceComponent(Variant);
+                Variant->SortOrder = Order;
+                Variant->DisplayName = FText::AsNumber(Order);
+                Variant->SetupAttachment(A->GetRootComponent());
+                Variant->RegisterComponent();
+                Variants.Add(AddMesh(A, Variant));
             }
             Vehicle->Cars = {A, B};
         }
@@ -187,24 +187,24 @@ bool FDvtCarVisibility::RunTest(const FString&)
     TestFalse(TEXT("A active"), F.A->IsHidden());
     TestTrue(TEXT("B hidden"), F.B->IsHidden());
     TestTrue(TEXT("Body visible"), F.Body->IsVisible());
-    TestFalse(TEXT("Order two hidden"), F.Hoods[0]->IsVisible());
-    TestTrue(TEXT("Order zero visible"), F.Hoods[1]->IsVisible());
-    TestFalse(TEXT("Order one hidden"), F.Hoods[2]->IsVisible());
-    TestEqual(TEXT("Sorted displayed name"), F.Vehicle->GetHoodName().ToString(), FString(TEXT("0")));
-    for (auto* Mesh : {F.Body, F.Hoods[0], F.Hoods[1], F.Hoods[2], BMesh})
+    TestFalse(TEXT("Order two hidden"), F.Variants[0]->IsVisible());
+    TestTrue(TEXT("Order zero visible"), F.Variants[1]->IsVisible());
+    TestFalse(TEXT("Order one hidden"), F.Variants[2]->IsVisible());
+    TestEqual(TEXT("Sorted displayed name"), F.Vehicle->GetVariantName().ToString(), FString(TEXT("0")));
+    for (auto* Mesh : {F.Body, F.Variants[0], F.Variants[1], F.Variants[2], BMesh})
     {
-        TestTrue(TEXT("All bodies and hoods have no collision"), Mesh->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+        TestTrue(TEXT("All bodies and variants have no collision"), Mesh->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
     }
-    F.Vehicle->SelectHood(2);
-    TestTrue(TEXT("Selected hood visible"), F.Hoods[0]->IsVisible());
-    TestFalse(TEXT("Old hood hidden"), F.Hoods[1]->IsVisible());
+    F.Vehicle->SelectVariant(2);
+    TestTrue(TEXT("Selected variant visible"), F.Variants[0]->IsVisible());
+    TestFalse(TEXT("Old variant hidden"), F.Variants[1]->IsVisible());
     TestTrue(TEXT("Chassis hidden"), F.Vehicle->GetMesh()->bHiddenInGame);
     F.Vehicle->SelectCar(1);
     TestTrue(TEXT("A hidden"), F.A->IsHidden());
     TestFalse(TEXT("B active"), F.B->IsHidden());
-    TestEqual(TEXT("No hood index"), F.Vehicle->GetHoodIndex(), -1);
-    TestEqual(TEXT("No hood count"), F.Vehicle->GetHoodCount(), 0);
-    TestTrue(TEXT("No hood name"), F.Vehicle->GetHoodName().IsEmpty());
+    TestEqual(TEXT("No variant index"), F.Vehicle->GetVariantIndex(), -1);
+    TestEqual(TEXT("No variant count"), F.Vehicle->GetVariantCount(), 0);
+    TestTrue(TEXT("No variant name"), F.Vehicle->GetVariantName().IsEmpty());
     return true;
 }
 
@@ -213,24 +213,24 @@ bool FDvtCarAuthoredVisibility::RunTest(const FString&)
 {
     FCarWorld F;
     auto* HiddenBody = F.AddMesh(F.A, F.A->GetRootComponent());
-    auto* HiddenHood = F.AddMesh(F.A, F.Hoods[1]->GetAttachParent());
+    auto* HiddenVariant = F.AddMesh(F.A, F.Variants[1]->GetAttachParent());
     HiddenBody->SetVisibility(false);
-    HiddenHood->SetVisibility(false);
+    HiddenVariant->SetVisibility(false);
     F.BeginPlay();
     TestFalse(TEXT("Authored body hidden at startup"), HiddenBody->GetVisibleFlag());
-    TestFalse(TEXT("Authored hood child hidden at startup"), HiddenHood->GetVisibleFlag());
-    TestTrue(TEXT("Other active hood child visible"), F.Hoods[1]->GetVisibleFlag());
-    F.Vehicle->SelectHood(1);
-    TestFalse(TEXT("Inactive hood child hidden"), F.Hoods[1]->GetVisibleFlag());
+    TestFalse(TEXT("Authored variant child hidden at startup"), HiddenVariant->GetVisibleFlag());
+    TestTrue(TEXT("Other active variant child visible"), F.Variants[1]->GetVisibleFlag());
+    F.Vehicle->SelectVariant(1);
+    TestFalse(TEXT("Inactive variant child hidden"), F.Variants[1]->GetVisibleFlag());
     TestFalse(TEXT("Authored body stays hidden on switch"), HiddenBody->GetVisibleFlag());
-    F.Vehicle->SelectHood(0);
-    TestFalse(TEXT("Authored hood child stays hidden on return"), HiddenHood->GetVisibleFlag());
+    F.Vehicle->SelectVariant(0);
+    TestFalse(TEXT("Authored variant child stays hidden on return"), HiddenVariant->GetVisibleFlag());
     TestFalse(TEXT("Authored body stays hidden on return"), HiddenBody->GetVisibleFlag());
-    TestTrue(TEXT("Other active hood child restored"), F.Hoods[1]->GetVisibleFlag());
+    TestTrue(TEXT("Other active variant child restored"), F.Variants[1]->GetVisibleFlag());
     F.Vehicle->SelectCar(1);
     F.Vehicle->SelectCar(0);
     TestFalse(TEXT("Authored body stays hidden on car return"), HiddenBody->GetVisibleFlag());
-    TestFalse(TEXT("Authored hood child stays hidden on car return"), HiddenHood->GetVisibleFlag());
+    TestFalse(TEXT("Authored variant child stays hidden on car return"), HiddenVariant->GetVisibleFlag());
     return true;
 }
 
@@ -299,7 +299,7 @@ bool FDvtCarEmpty::RunTest(const FString&)
     auto* ExtraBody = F.AddMesh(F.Vehicle, F.Vehicle->GetMesh());
     F.BeginPlay();
     F.Vehicle->NextCar(); F.Vehicle->PreviousCar(); F.Vehicle->SelectCar(0);
-    F.Vehicle->NextHood(); F.Vehicle->PreviousHood(); F.Vehicle->SelectHood(0);
+    F.Vehicle->NextVariant(); F.Vehicle->PreviousVariant(); F.Vehicle->SelectVariant(0);
     TestEqual(TEXT("No car selected"), F.Vehicle->GetCarIndex(), -1);
     TestEqual(TEXT("No cars"), F.Vehicle->GetCarCount(), 0);
     TestTrue(TEXT("Chassis visible without cars"), !F.Vehicle->GetMesh()->bHiddenInGame);
@@ -359,14 +359,14 @@ bool FDvtCarUnchangedPhysics::RunTest(const FString&)
     auto* Movement = F.Vehicle->GetVehicleMovementComponent();
     Movement->SetThrottleInput(0.7f); Movement->SetBrakeInput(0.2f);
     F.Vehicle->ApplySteering(0.4f);
-    F.Vehicle->SelectHood(2);
-    TestEqual(TEXT("One hood event"), Receiver->Count, 1);
-    F.Vehicle->SelectHood(2);
-    TestEqual(TEXT("No same-hood event"), Receiver->Count, 1);
+    F.Vehicle->SelectVariant(2);
+    TestEqual(TEXT("One variant event"), Receiver->Count, 1);
+    F.Vehicle->SelectVariant(2);
+    TestEqual(TEXT("No same-variant event"), Receiver->Count, 1);
     F.Vehicle->SelectCar(1);
-    TestEqual(TEXT("Car plus hood emits once"), Receiver->Count, 2);
+    TestEqual(TEXT("Car plus variant emits once"), Receiver->Count, 2);
     TestEqual(TEXT("Event car"), Receiver->LastCar, 1);
-    TestEqual(TEXT("Event hood"), Receiver->LastHood, -1);
+    TestEqual(TEXT("Event variant"), Receiver->LastVariant, -1);
     TestTrue(TEXT("Vehicle transform preserved"), F.Vehicle->GetActorTransform().Equals(Before));
     TestTrue(TEXT("Pawn world transform preserved"), Pawn->GetActorTransform().Equals(PawnBefore));
     TestEqual(TEXT("Pawn parent preserved"), Pawn->GetRootComponent()->GetAttachParent(), F.Vehicle->DriverOrigin.Get());
@@ -383,19 +383,19 @@ bool FDvtCarRestore::RunTest(const FString&)
 {
     FCarWorld F;
     F.A->SetActorHiddenInGame(true);
-    F.Hoods[0]->SetVisibility(false);
-    F.Hoods[1]->SetVisibility(true);
-    F.Hoods[2]->SetVisibility(false);
+    F.Variants[0]->SetVisibility(false);
+    F.Variants[1]->SetVisibility(true);
+    F.Variants[2]->SetVisibility(false);
     F.Body->SetVisibility(false);
     F.BeginPlay();
-    F.Vehicle->SelectHood(2);
+    F.Vehicle->SelectVariant(2);
     F.Vehicle->SelectCar(1);
     F.Vehicle->RouteEndPlay(EEndPlayReason::EndPlayInEditor);
     TestTrue(TEXT("A hidden restored"), F.A->IsHidden());
     TestFalse(TEXT("B visible restored"), F.B->IsHidden());
-    TestFalse(TEXT("First hood hidden restored"), F.Hoods[0]->IsVisible());
-    TestTrue(TEXT("Second hood visible restored"), F.Hoods[1]->IsVisible());
-    TestFalse(TEXT("Third hood hidden restored"), F.Hoods[2]->IsVisible());
+    TestFalse(TEXT("First variant hidden restored"), F.Variants[0]->IsVisible());
+    TestTrue(TEXT("Second variant visible restored"), F.Variants[1]->IsVisible());
+    TestFalse(TEXT("Third variant hidden restored"), F.Variants[2]->IsVisible());
     TestFalse(TEXT("Body original visibility"), F.Body->IsVisible());
     TestFalse(TEXT("Chassis restored"), F.Vehicle->GetMesh()->bHiddenInGame);
     TestTrue(TEXT("Collision stays off"), F.Body->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
