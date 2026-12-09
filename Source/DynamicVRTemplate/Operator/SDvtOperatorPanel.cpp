@@ -219,7 +219,10 @@ void SDvtOperatorPanel::Construct(const FArguments& Args)
                         { return FSlateColor(Status.bApplied ? DvtUiStyle::Applied : DvtUiStyle::NeedsCheck); })]]
                     + SHorizontalBox::Slot().FillWidth(1)[StatusText(&FStatus::Alignment,14)]]
                 + SVerticalBox::Slot().AutoHeight()[Button({ECommand::Reapply})])]
-            + SScrollBox::Slot().Padding(0,0,0,10)[Section(TEXT("Vehicle"),Button({ECommand::Reset}))]
+            + SScrollBox::Slot().Padding(0,0,0,10)[Section(TEXT("Vehicle"),SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,6)[StatusText(&FStatus::DriveState,14)]
+                + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,6)[Pair(ECommand::Drive,ECommand::Park)]
+                + SVerticalBox::Slot().AutoHeight()[Button({ECommand::Reset})])]
             + SScrollBox::Slot().Padding(0,0,0,10)[Section(TEXT("Sun"),SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[SunControls.ToSharedRef()]
                 + SVerticalBox::Slot().AutoHeight().Padding(0,6,0,0)[StatusText(&FStatus::Sun,14)])]

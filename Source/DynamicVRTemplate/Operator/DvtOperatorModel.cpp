@@ -25,6 +25,8 @@ FDvtCommandDecision DvtOperator::Evaluate(const ADvtPlayerController* Controller
     case ECommand::PreviousHood: case ECommand::NextHood: return Vehicle->CanStepHood();
     case ECommand::SelectCar: return Vehicle->CanSelectCar(Button.Index);
     case ECommand::SelectHood: return Vehicle->CanSelectHood(Button.Index);
+    case ECommand::Drive: return Vehicle->CanDrive();
+    case ECommand::Park: return Vehicle->CanPark();
     case ECommand::Reset: return Controller->CanResetVehicle();
     case ECommand::LowerSun: case ECommand::RaiseSun:
     {
@@ -61,6 +63,8 @@ void DvtOperator::Execute(ADvtPlayerController* Controller, FButton Button)
     case ECommand::NextHood: Controller->NextHood(); break;
     case ECommand::SelectHood: Controller->SelectHood(Button.Index); break;
     case ECommand::Reapply: Controller->ReapplyAlignment(); break;
+    case ECommand::Drive: Controller->Drive(); break;
+    case ECommand::Park: Controller->Park(); break;
     case ECommand::Reset: Controller->ResetVehicle(); break;
     case ECommand::ResetSun: Controller->ResetSun(); break;
     case ECommand::LowerSun: case ECommand::RaiseSun: case ECommand::PreviousAzimuth: case ECommand::NextAzimuth:
@@ -111,6 +115,7 @@ FStatus DvtOperator::ReadStatus(const ADvtPlayerController* Controller)
     if (IsValid(Controller)) { Controller->GetSunAngles(Status.SunElevationDeg,Status.SunAzimuthDeg); }
     const auto* Vehicle = IsValid(Controller) ? Controller->GetDriveVehicle() : nullptr;
     if (!IsValid(Vehicle)) { return Status; }
+    Status.DriveState = Vehicle->IsParked() ? TEXT("Parked") : TEXT("Driving");
     Status.Car = Vehicle->GetCarCount() == 0 ? TEXT("No cars in this vehicle") : FString::Printf(TEXT("%s (%d/%d)"),
         *Name(Vehicle->GetCarName(), TEXT("Car"), Vehicle->GetCarIndex()), Vehicle->GetCarIndex()+1, Vehicle->GetCarCount());
     Status.Hood = Vehicle->GetHoodCount() == 0 ? TEXT("No hoods") : FString::Printf(TEXT("%s (%d/%d)"),
@@ -138,6 +143,8 @@ const TCHAR* DvtOperator::Label(ECommand Command)
     case ECommand::PreviousHood: return TEXT("Previous hood");
     case ECommand::NextHood: return TEXT("Next hood");
     case ECommand::Reapply: return TEXT("Reapply alignment");
+    case ECommand::Drive: return TEXT("Drive");
+    case ECommand::Park: return TEXT("Park");
     case ECommand::Reset: return TEXT("Reset vehicle");
     case ECommand::LowerSun: case ECommand::PreviousAzimuth: return TEXT("\u2212");
     case ECommand::RaiseSun: case ECommand::NextAzimuth: return TEXT("+");
