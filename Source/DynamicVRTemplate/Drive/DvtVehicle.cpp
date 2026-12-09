@@ -42,6 +42,7 @@ void ADvtVehicle::BeginPlay()
     Super::BeginPlay();
     StartTransform = GetActorTransform();
     InitialWheelRotation = SteeringWheelPivot->GetRelativeRotation().Quaternion();
+    ApplyParkedState(bParked);
     InitializeCars();
 }
 
@@ -186,6 +187,46 @@ void ADvtVehicle::ApplySteering(float Value)
     else if (SteeringSpinAxis == EAxis::Z) { Axis = FVector::UpVector; }
     SteeringWheelPivot->SetRelativeRotation(InitialWheelRotation * FQuat(Axis,
         FMath::DegreesToRadians(DvtDrive::WheelAngle(Value, SteeringLockToLockDegrees))));
+}
+
+void ADvtVehicle::ApplyThrottle(float Value)
+{
+    if (!IsParked()) { GetVehicleMovementComponent()->SetThrottleInput(DvtDrive::Pedal(Value)); }
+}
+
+void ADvtVehicle::ApplyBrake(float Value)
+{
+    if (!IsParked()) { GetVehicleMovementComponent()->SetBrakeInput(DvtDrive::Pedal(Value)); }
+}
+
+FDvtCommandDecision ADvtVehicle::CanPark() const
+{
+    if (IsParked()) { return {false, TEXT("Current")}; }
+    if (!DvtDrive::CanParkAtSpeed(GetVehicleMovementComponent()->GetForwardSpeed(), ParkMaxSpeedKmh))
+    {
+        return {false, TEXT("Stop the car first")};
+    }
+    return {};
+}
+
+FDvtCommandDecision ADvtVehicle::CanDrive() const
+{
+    return IsParked() ? FDvtCommandDecision{} : FDvtCommandDecision{false, TEXT("Current")};
+}
+
+void ADvtVehicle::SetParked(bool bInParked)
+{
+    if (bInParked ? CanPark() : CanDrive()) { ApplyParkedState(bInParked); }
+}
+
+void ADvtVehicle::ApplyParkedState(bool bInParked)
+{
+    auto* Movement = GetVehicleMovementComponent();
+    // Clear held pedals until the next input event (S10 D1, D4).
+    Movement->SetThrottleInput(0.f);
+    Movement->SetBrakeInput(0.f);
+    Movement->SetParked(bInParked);
+    bParked = bInParked;
 }
 
 void ADvtVehicle::TeleportForReset(const FTransform& Target)

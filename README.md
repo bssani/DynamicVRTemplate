@@ -26,6 +26,8 @@ On the buck PC, enable the simracing device and configure **Project Settings →
 
 The sample SportsCar and PhysicsMaterials assets under `Content/Vehicles/` come from Epic's Vehicle template, copied with their original package paths. They are development samples; replace them with local assets for site use. Without saved alignment, the VR Pawn uses the approximate `DriverOrigin`. Quest 3 + buck validation is T-01 in the plan and remains `not-tested`.
 
+Enable `bParked` in the vehicle's **Drive** settings to start Play parked. `ParkMaxSpeedKmh` sets the Park button's forward and reverse speed limit, which defaults to 5 km/h. Above that limit, Park is disabled. While parked, Chaos holds the wheels and both pedals are ignored. The buck wheel still steers the front wheels and turns the virtual steering wheel. **Drive** releases parking, and **Reset vehicle** preserves the current mode.
+
 ## Cars and hoods
 
 Create a Blueprint with `ADvtCarBody` as its parent. Add body meshes under its root and set `DisplayName`. Place each car in the driving level and attach it to the sample vehicle with zero relative location and rotation, and unit scale: car origin equals vehicle origin. Assign these level instances to the vehicle's `Cars` array in the desired selection order. All cars share the existing chassis physics and driver origin; car primitives have collision disabled at BeginPlay. When cars exist, the vehicle's own primitives outside `SteeringWheelPivot` are hidden unless `bHideChassisWhenCarsExist` is disabled. This includes its original static body meshes, which stay available when no cars are configured. Original game-hidden flags are restored at EndPlay.
@@ -101,6 +103,7 @@ The editor Play toolbar's **Operator** button brings the window forward, restore
 | Previous / next hood | [ / ] |
 | Select a hood from the list | No key; direct selection |
 | Reapply alignment | F9 |
+| Drive / Park | Operator window only |
 | Reset vehicle | Backspace |
 
 Buttons call the same controller commands as these keys. Unavailable commands are disabled with a reason in the tooltip. Relative car and hood switches use separate 0.5 s cooldowns; list selections bypass the cooldown and start a new one. The current list selection is disabled and marked **Current**. **Reapply alignment** is the only primary button, and only when alignment needs checking and anchor discovery is idle. Long names and alignment reasons use an ellipsis; hover for the full text.

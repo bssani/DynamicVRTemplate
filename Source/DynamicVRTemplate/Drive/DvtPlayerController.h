@@ -25,6 +25,10 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Drive")
     void ResetVehicle();
+    UFUNCTION(BlueprintCallable, Category="Drive")
+    void Park();
+    UFUNCTION(BlueprintCallable, Category="Drive")
+    void Drive();
 
     UFUNCTION(BlueprintCallable, Category="Alignment")
     void ReapplyAlignment();

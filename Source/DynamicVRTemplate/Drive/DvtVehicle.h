@@ -33,7 +33,13 @@ public:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     void ApplySteering(float Value);
+    void ApplyThrottle(float Value);
+    void ApplyBrake(float Value);
     void TeleportForReset(const FTransform& Target);
+    void SetParked(bool bInParked);
+    bool IsParked() const { return bParked; }
+    FDvtCommandDecision CanPark() const;
+    FDvtCommandDecision CanDrive() const;
 
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Cars")
     TArray<TObjectPtr<ADvtCarBody>> Cars;
@@ -88,10 +94,16 @@ public:
     float SteeringLockToLockDegrees = 900;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Drive")
     TEnumAsByte<EAxis::Type> SteeringSpinAxis = EAxis::X;
+    UPROPERTY(EditAnywhere, Category="Drive", meta=(Units="km/h", ClampMin="0"))
+    float ParkMaxSpeedKmh = 5.f;
 
     const FTransform& GetStartTransform() const { return StartTransform; }
 
 private:
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drive", meta=(AllowPrivateAccess="true"))
+    bool bParked = false;
+
+    void ApplyParkedState(bool bInParked);
     void InitializeCars();
     void ApplySelection(bool bCarChanged, bool bNotify);
     void StepCar(int32 Direction);

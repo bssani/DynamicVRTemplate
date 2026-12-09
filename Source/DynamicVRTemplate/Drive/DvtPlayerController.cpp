@@ -7,7 +7,6 @@
 #include "Drive/DvtVRPawn.h"
 #include "Calibration/DvtCalibrationLogic.h"
 #include "VRCalAlignmentComponent.h"
-#include "ChaosVehicleMovementComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/SceneComponent.h"
 #include "Engine/LocalPlayer.h"
@@ -173,12 +172,12 @@ void ADvtPlayerController::ReapplyAlignment()
 
 void ADvtPlayerController::Throttle(const FInputActionValue& Value)
 {
-    if (IsValid(Vehicle)) { Vehicle->GetVehicleMovementComponent()->SetThrottleInput(DvtDrive::Pedal(Value.Get<float>())); }
+    if (IsValid(Vehicle)) { Vehicle->ApplyThrottle(Value.Get<float>()); }
 }
 
 void ADvtPlayerController::Brake(const FInputActionValue& Value)
 {
-    if (IsValid(Vehicle)) { Vehicle->GetVehicleMovementComponent()->SetBrakeInput(DvtDrive::Pedal(Value.Get<float>())); }
+    if (IsValid(Vehicle)) { Vehicle->ApplyBrake(Value.Get<float>()); }
 }
 
 void ADvtPlayerController::SteerCompleted(const FInputActionValue&) { Steer(FInputActionValue(0.f)); }
@@ -191,6 +190,8 @@ void ADvtPlayerController::SelectHood(int32 Index) { if (IsValid(Vehicle)) { Veh
 void ADvtPlayerController::NextCar() { if (IsValid(Vehicle)) { Vehicle->NextCar(); } }
 void ADvtPlayerController::PreviousHood() { if (IsValid(Vehicle)) { Vehicle->PreviousHood(); } }
 void ADvtPlayerController::NextHood() { if (IsValid(Vehicle)) { Vehicle->NextHood(); } }
+void ADvtPlayerController::Park() { if (IsValid(Vehicle)) { Vehicle->SetParked(true); } }
+void ADvtPlayerController::Drive() { if (IsValid(Vehicle)) { Vehicle->SetParked(false); } }
 
 void ADvtPlayerController::ResetVehicle()
 {

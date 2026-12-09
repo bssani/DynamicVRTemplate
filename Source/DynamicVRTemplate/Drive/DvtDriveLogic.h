@@ -10,6 +10,12 @@ namespace DvtDrive
     inline float Pedal(float Value) { return FMath::Clamp(Value, 0.f, 1.f); }
     inline float WheelAngle(float Value, float LockToLockDegrees) { return Value * LockToLockDegrees * 0.5f; }
 
+    inline bool CanParkAtSpeed(float ForwardSpeedCmPerSecond, float MaxSpeedKmh)
+    {
+        constexpr float CmPerSecondPerKmh = 100000.f / 3600.f;
+        return FMath::Abs(ForwardSpeedCmPerSecond) <= MaxSpeedKmh * CmPerSecondPerKmh;
+    }
+
     inline FTransform ResetTarget(const FVector& Location, const TArray<FTransform>& Points,
         const FTransform& Start, float LiftCm)
     {
