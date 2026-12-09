@@ -114,14 +114,14 @@ void UDvtSpectatorSubsystem::Tick(float DeltaTime)
 
 TSharedRef<SWidget> UDvtSpectatorSubsystem::MakeNameWidget(bool bCar)
 {
-    const auto Font = [this,bCar] { return FCoreStyle::GetDefaultFontStyle(bCar ? "Bold" : "Regular",bCar ? CarFontSize : HoodFontSize); };
+    const auto Font = [this,bCar] { return FCoreStyle::GetDefaultFontStyle(bCar ? "Bold" : "Regular",bCar ? CarFontSize : VariantFontSize); };
     return SNew(SBox).MaxDesiredHeight_Lambda([Font]
     {
         const auto Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
         return 3.f*Measure->GetMaxCharacterHeight(Font());
     })
     [
-        SNew(STextBlock).Text_Lambda([this,bCar] { return bCar ? CurrentPanel.Car : CurrentPanel.Hood; })
+        SNew(STextBlock).Text_Lambda([this,bCar] { return bCar ? CurrentPanel.Car : CurrentPanel.Variant; })
         .Font_Lambda(Font).ColorAndOpacity_Lambda([this] { return FSlateColor(TextColor); })
         .WrapTextAt_Lambda([this] { return FMath::Max(1.0,ScreenLayout.DesignSize().X-66); })
         .WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)
@@ -160,7 +160,7 @@ TSharedRef<SWidget> UDvtSpectatorSubsystem::MakeWidget()
             + SVerticalBox::Slot().AutoHeight().Padding(0,8,0,0)[MakeNameWidget(true)]
             + SVerticalBox::Slot().AutoHeight()
             [
-                SNew(SVerticalBox).Visibility_Lambda([this] { return CurrentPanel.bShowHood ? EVisibility::Visible : EVisibility::Collapsed; })
+                SNew(SVerticalBox).Visibility_Lambda([this] { return CurrentPanel.bShowVariant ? EVisibility::Visible : EVisibility::Collapsed; })
                 + SVerticalBox::Slot().AutoHeight().Padding(0,32,0,32)
                 [
                     SNew(SBox).HeightOverride(2)
@@ -171,7 +171,7 @@ TSharedRef<SWidget> UDvtSpectatorSubsystem::MakeWidget()
                 ]
                 + SVerticalBox::Slot().AutoHeight()
                 [
-                    SNew(STextBlock).Text(FText::FromString(TEXT("HOOD"))).Font_Lambda(HeadingFont)
+                    SNew(STextBlock).Text(FText::FromString(TEXT("VARIANT"))).Font_Lambda(HeadingFont)
                     .ColorAndOpacity_Lambda([this] { return FSlateColor(SecondaryTextColor); })
                 ]
                 + SVerticalBox::Slot().AutoHeight().Padding(0,8,0,0)[MakeNameWidget(false)]

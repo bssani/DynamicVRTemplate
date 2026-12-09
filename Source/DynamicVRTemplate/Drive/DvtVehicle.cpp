@@ -60,7 +60,7 @@ void ADvtVehicle::InitializeCars()
     for (ADvtCarBody* Car : Cars)
     {
         Car->PrepareForSelection();
-        Counts.Add(Car->GetHoodCount());
+        Counts.Add(Car->GetVariantCount());
     }
     Selection.Initialize(Counts, InitialCar);
     if (Cars.IsEmpty()) { UE_LOG(LogDvtSelection, Warning, TEXT("No cars configured; keeping the sample chassis.")); }
@@ -103,10 +103,10 @@ FText ADvtVehicle::GetCarName() const
     return Car ? Car->DisplayName : FText::GetEmpty();
 }
 
-FText ADvtVehicle::GetHoodName() const
+FText ADvtVehicle::GetVariantName() const
 {
     const ADvtCarBody* Car = GetSelectedCar();
-    return Car ? Car->GetHoodName(Selection.HoodIndex) : FText::GetEmpty();
+    return Car ? Car->GetVariantName(Selection.VariantIndex) : FText::GetEmpty();
 }
 
 double ADvtVehicle::ReadSwitchTimeSeconds() const { return GetWorld()->GetTimeSeconds(); }
@@ -116,10 +116,10 @@ FText ADvtVehicle::GetCarNameAt(int32 Index) const
     return Cars.IsValidIndex(Index) && IsValid(Cars[Index]) ? Cars[Index]->DisplayName : FText::GetEmpty();
 }
 
-FText ADvtVehicle::GetHoodNameAt(int32 Index) const
+FText ADvtVehicle::GetVariantNameAt(int32 Index) const
 {
     const ADvtCarBody* Car = GetSelectedCar();
-    return Car ? Car->GetHoodName(Index) : FText::GetEmpty();
+    return Car ? Car->GetVariantName(Index) : FText::GetEmpty();
 }
 
 void ADvtVehicle::ApplySelection(bool bCarChanged, bool bNotify)
@@ -133,11 +133,11 @@ void ADvtVehicle::ApplySelection(bool bCarChanged, bool bNotify)
         SteeringWheelMesh->SetRelativeTransform(Selected->SteeringWheelMeshTransform);
         SteeringWheelMesh->SetVisibility(Selected->SteeringWheelMesh != nullptr);
     }
-    Selected->ApplyHood(Selection.HoodIndex);
+    Selected->ApplyVariant(Selection.VariantIndex);
     if (bNotify)
     {
-        UE_LOG(LogDvtSelection, Log, TEXT("Selected car %d, hood %d."), Selection.CarIndex, Selection.HoodIndex);
-        OnSelectionChanged.Broadcast(Selection.CarIndex, Selection.HoodIndex);
+        UE_LOG(LogDvtSelection, Log, TEXT("Selected car %d, variant %d."), Selection.CarIndex, Selection.VariantIndex);
+        OnSelectionChanged.Broadcast(Selection.CarIndex, Selection.VariantIndex);
     }
 }
 
@@ -152,15 +152,15 @@ void ADvtVehicle::SelectCar(int32 Index)
     if (Selection.SelectCar(Index, ReadSwitchTimeSeconds())) { ApplySelection(true, true); }
 }
 
-void ADvtVehicle::SelectHood(int32 Index)
+void ADvtVehicle::SelectVariant(int32 Index)
 {
     if (Cars.IsEmpty()) { return; }
-    if (Index < 0 || Index >= GetHoodCount())
+    if (Index < 0 || Index >= GetVariantCount())
     {
-        UE_LOG(LogDvtSelection, Warning, TEXT("Invalid hood index %d (count %d)."), Index, GetHoodCount());
+        UE_LOG(LogDvtSelection, Warning, TEXT("Invalid variant index %d (count %d)."), Index, GetVariantCount());
         return;
     }
-    if (Selection.SelectHood(Index, ReadSwitchTimeSeconds())) { ApplySelection(false, true); }
+    if (Selection.SelectVariant(Index, ReadSwitchTimeSeconds())) { ApplySelection(false, true); }
 }
 
 void ADvtVehicle::StepCar(int32 Direction)
@@ -168,15 +168,15 @@ void ADvtVehicle::StepCar(int32 Direction)
     if (Selection.StepCar(Direction, ReadSwitchTimeSeconds(), SwitchCooldownSeconds)) { ApplySelection(true, true); }
 }
 
-void ADvtVehicle::StepHood(int32 Direction)
+void ADvtVehicle::StepVariant(int32 Direction)
 {
-    if (Selection.StepHood(Direction, ReadSwitchTimeSeconds(), SwitchCooldownSeconds)) { ApplySelection(false, true); }
+    if (Selection.StepVariant(Direction, ReadSwitchTimeSeconds(), SwitchCooldownSeconds)) { ApplySelection(false, true); }
 }
 
 void ADvtVehicle::NextCar() { StepCar(1); }
 void ADvtVehicle::PreviousCar() { StepCar(-1); }
-void ADvtVehicle::NextHood() { StepHood(1); }
-void ADvtVehicle::PreviousHood() { StepHood(-1); }
+void ADvtVehicle::NextVariant() { StepVariant(1); }
+void ADvtVehicle::PreviousVariant() { StepVariant(-1); }
 
 void ADvtVehicle::ApplySteering(float Value)
 {

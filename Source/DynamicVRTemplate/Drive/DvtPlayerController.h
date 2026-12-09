@@ -38,13 +38,13 @@ public:
     UFUNCTION(BlueprintCallable, Category="Cars")
     void NextCar();
     UFUNCTION(BlueprintCallable, Category="Cars")
-    void PreviousHood();
+    void PreviousVariant();
     UFUNCTION(BlueprintCallable, Category="Cars")
-    void NextHood();
+    void NextVariant();
     UFUNCTION(BlueprintCallable, Category="Cars")
     void SelectCar(int32 Index);
     UFUNCTION(BlueprintCallable, Category="Cars")
-    void SelectHood(int32 Index);
+    void SelectVariant(int32 Index);
     ADvtVehicle* GetDriveVehicle() const;
     FDvtCommandDecision CanResetVehicle() const;
 
@@ -76,9 +76,9 @@ public:
     UPROPERTY(EditDefaultsOnly, Category="Drive|Input")
     TObjectPtr<UInputAction> NextCarAction;
     UPROPERTY(EditDefaultsOnly, Category="Drive|Input")
-    TObjectPtr<UInputAction> PreviousHoodAction;
+    TObjectPtr<UInputAction> PreviousVariantAction;
     UPROPERTY(EditDefaultsOnly, Category="Drive|Input")
-    TObjectPtr<UInputAction> NextHoodAction;
+    TObjectPtr<UInputAction> NextVariantAction;
     UPROPERTY(EditAnywhere, Category="Drive|Reset", meta=(Units="cm", ClampMin="0"))
     float ResetLiftCm = 20;
     UPROPERTY(EditAnywhere, Category="Drive|Reset", meta=(Units="s", ClampMin="0"))

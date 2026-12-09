@@ -22,8 +22,8 @@ namespace DvtSpectator
 
     struct FPanel
     {
-        FText Car, Hood;
-        bool bShowHood = false;
+        FText Car, Variant;
+        bool bShowVariant = false;
     };
 
     ADvtVehicle* FindVehicle(UWorld* World);

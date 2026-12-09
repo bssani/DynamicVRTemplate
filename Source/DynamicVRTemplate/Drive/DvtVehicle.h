@@ -12,7 +12,7 @@ class UPrimitiveComponent;
 class UVRCalAlignmentComponent;
 class UVRCalAlignPointComponent;
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDvtSelectionChanged, int32, CarIndex, int32, HoodIndex);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDvtSelectionChanged, int32, CarIndex, int32, VariantIndex);
 
 UCLASS()
 class DYNAMICVRTEMPLATE_API ADvtVehicle : public AWheeledVehiclePawn
@@ -59,11 +59,11 @@ public:
     UFUNCTION(BlueprintCallable, Category="Cars")
     void PreviousCar();
     UFUNCTION(BlueprintCallable, Category="Cars")
-    void SelectHood(int32 Index);
+    void SelectVariant(int32 Index);
     UFUNCTION(BlueprintCallable, Category="Cars")
-    void NextHood();
+    void NextVariant();
     UFUNCTION(BlueprintCallable, Category="Cars")
-    void PreviousHood();
+    void PreviousVariant();
     UFUNCTION(BlueprintPure, Category="Cars")
     int32 GetCarIndex() const { return Selection.CarIndex; }
     UFUNCTION(BlueprintPure, Category="Cars")
@@ -71,18 +71,18 @@ public:
     UFUNCTION(BlueprintPure, Category="Cars")
     FText GetCarName() const;
     UFUNCTION(BlueprintPure, Category="Cars")
-    int32 GetHoodIndex() const { return Selection.HoodIndex; }
+    int32 GetVariantIndex() const { return Selection.VariantIndex; }
     UFUNCTION(BlueprintPure, Category="Cars")
-    int32 GetHoodCount() const { return Selection.HoodCount(); }
+    int32 GetVariantCount() const { return Selection.VariantCount(); }
     UFUNCTION(BlueprintPure, Category="Cars")
-    FText GetHoodName() const;
+    FText GetVariantName() const;
 
     FDvtCommandDecision CanSelectCar(int32 Index) const { return Selection.CanSelectCar(Index); }
-    FDvtCommandDecision CanSelectHood(int32 Index) const { return Selection.CanSelectHood(Index); }
+    FDvtCommandDecision CanSelectVariant(int32 Index) const { return Selection.CanSelectVariant(Index); }
     FDvtCommandDecision CanStepCar() const { return Selection.CanStepCar(ReadSwitchTimeSeconds(), SwitchCooldownSeconds); }
-    FDvtCommandDecision CanStepHood() const { return Selection.CanStepHood(ReadSwitchTimeSeconds(), SwitchCooldownSeconds); }
+    FDvtCommandDecision CanStepVariant() const { return Selection.CanStepVariant(ReadSwitchTimeSeconds(), SwitchCooldownSeconds); }
     FText GetCarNameAt(int32 Index) const;
-    FText GetHoodNameAt(int32 Index) const;
+    FText GetVariantNameAt(int32 Index) const;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Drive")
     TObjectPtr<USceneComponent> DriverOrigin;
@@ -107,7 +107,7 @@ private:
     void InitializeCars();
     void ApplySelection(bool bCarChanged, bool bNotify);
     void StepCar(int32 Direction);
-    void StepHood(int32 Direction);
+    void StepVariant(int32 Direction);
     double ReadSwitchTimeSeconds() const;
     ADvtCarBody* GetSelectedCar() const;
     DvtSelection::FSelection Selection;

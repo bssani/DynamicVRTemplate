@@ -5,62 +5,62 @@
 
 namespace DvtSelection
 {
-    inline bool HoodLess(int32 OrderA, const FString& NameA, int32 OrderB, const FString& NameB)
+    inline bool VariantLess(int32 OrderA, const FString& NameA, int32 OrderB, const FString& NameB)
     {
         return OrderA != OrderB ? OrderA < OrderB : NameA.Compare(NameB, ESearchCase::CaseSensitive) < 0;
     }
 
     struct FSelection
     {
-        TArray<int32> HoodCounts;
+        TArray<int32> VariantCounts;
         int32 CarIndex = -1;
-        int32 HoodIndex = -1;
-        int32 RequestedHoodIndex = 0;
+        int32 VariantIndex = -1;
+        int32 RequestedVariantIndex = 0;
         double LastCarTime = -TNumericLimits<double>::Max();
-        double LastHoodTime = -TNumericLimits<double>::Max();
+        double LastVariantTime = -TNumericLimits<double>::Max();
 
         void Initialize(const TArray<int32>& Counts, int32 InitialCar)
         {
             *this = FSelection();
-            HoodCounts = Counts;
+            VariantCounts = Counts;
             CarIndex = Counts.IsEmpty() ? -1 : FMath::Clamp(InitialCar, 0, Counts.Num() - 1);
-            ApplyRequestedHood();
+            ApplyRequestedVariant();
         }
 
-        int32 HoodCount() const { return HoodCounts.IsValidIndex(CarIndex) ? HoodCounts[CarIndex] : 0; }
+        int32 VariantCount() const { return VariantCounts.IsValidIndex(CarIndex) ? VariantCounts[CarIndex] : 0; }
 
-        void ApplyRequestedHood()
+        void ApplyRequestedVariant()
         {
-            HoodIndex = HoodCount() > 0 ? FMath::Min(RequestedHoodIndex, HoodCount() - 1) : -1;
+            VariantIndex = VariantCount() > 0 ? FMath::Min(RequestedVariantIndex, VariantCount() - 1) : -1;
         }
 
         FDvtCommandDecision CanSelectCar(int32 Index) const
         {
-            if (HoodCounts.IsEmpty()) { return {false, TEXT("No cars in this vehicle")}; }
-            if (!HoodCounts.IsValidIndex(Index)) { return {false, TEXT("Invalid car index")}; }
+            if (VariantCounts.IsEmpty()) { return {false, TEXT("No cars in this vehicle")}; }
+            if (!VariantCounts.IsValidIndex(Index)) { return {false, TEXT("Invalid car index")}; }
             return Index == CarIndex ? FDvtCommandDecision{false, TEXT("Current")} : FDvtCommandDecision{};
         }
 
-        FDvtCommandDecision CanSelectHood(int32 Index) const
+        FDvtCommandDecision CanSelectVariant(int32 Index) const
         {
-            if (HoodCount() == 0) { return {false, TEXT("No hoods")}; }
-            if (Index < 0 || Index >= HoodCount()) { return {false, TEXT("Invalid hood index")}; }
-            return Index == HoodIndex ? FDvtCommandDecision{false, TEXT("Current")} : FDvtCommandDecision{};
+            if (VariantCount() == 0) { return {false, TEXT("No variants")}; }
+            if (Index < 0 || Index >= VariantCount()) { return {false, TEXT("Invalid variant index")}; }
+            return Index == VariantIndex ? FDvtCommandDecision{false, TEXT("Current")} : FDvtCommandDecision{};
         }
 
         FDvtCommandDecision CanStepCar(double Now, double Cooldown) const
         {
-            if (HoodCounts.IsEmpty()) { return {false, TEXT("No cars in this vehicle")}; }
-            if (HoodCounts.Num() <= 1) { return {false, TEXT("Only one car")}; }
+            if (VariantCounts.IsEmpty()) { return {false, TEXT("No cars in this vehicle")}; }
+            if (VariantCounts.Num() <= 1) { return {false, TEXT("Only one car")}; }
             return Cooldown > 0 && Now - LastCarTime < Cooldown
                 ? FDvtCommandDecision{false, TEXT("Switching\u2026")} : FDvtCommandDecision{};
         }
 
-        FDvtCommandDecision CanStepHood(double Now, double Cooldown) const
+        FDvtCommandDecision CanStepVariant(double Now, double Cooldown) const
         {
-            if (HoodCount() == 0) { return {false, TEXT("No hoods")}; }
-            if (HoodCount() <= 1) { return {false, TEXT("Only one hood")}; }
-            return Cooldown > 0 && Now - LastHoodTime < Cooldown
+            if (VariantCount() == 0) { return {false, TEXT("No variants")}; }
+            if (VariantCount() <= 1) { return {false, TEXT("Only one variant")}; }
+            return Cooldown > 0 && Now - LastVariantTime < Cooldown
                 ? FDvtCommandDecision{false, TEXT("Switching\u2026")} : FDvtCommandDecision{};
         }
 
@@ -68,30 +68,30 @@ namespace DvtSelection
         {
             if (!CanSelectCar(Index)) { return false; }
             CarIndex = Index;
-            ApplyRequestedHood();
+            ApplyRequestedVariant();
             LastCarTime = Now;
             return true;
         }
 
-        bool SelectHood(int32 Index, double Now)
+        bool SelectVariant(int32 Index, double Now)
         {
-            if (!CanSelectHood(Index)) { return false; }
-            RequestedHoodIndex = HoodIndex = Index;
-            LastHoodTime = Now;
+            if (!CanSelectVariant(Index)) { return false; }
+            RequestedVariantIndex = VariantIndex = Index;
+            LastVariantTime = Now;
             return true;
         }
 
         bool StepCar(int32 Direction, double Now, double Cooldown)
         {
             if (!CanStepCar(Now, Cooldown)) { return false; }
-            return SelectCar((CarIndex + Direction + HoodCounts.Num()) % HoodCounts.Num(), Now);
+            return SelectCar((CarIndex + Direction + VariantCounts.Num()) % VariantCounts.Num(), Now);
         }
 
-        bool StepHood(int32 Direction, double Now, double Cooldown)
+        bool StepVariant(int32 Direction, double Now, double Cooldown)
         {
-            const int32 Count = HoodCount();
-            if (!CanStepHood(Now, Cooldown)) { return false; }
-            return SelectHood((HoodIndex + Direction + Count) % Count, Now);
+            const int32 Count = VariantCount();
+            if (!CanStepVariant(Now, Cooldown)) { return false; }
+            return SelectVariant((VariantIndex + Direction + Count) % Count, Now);
         }
     };
 }

@@ -38,7 +38,7 @@ private:
     DvtOperator::FStatus Status;
     FButtonStyle Styles[4];
     FSlateBrush PanelBrush, HeaderBrush, WindowBrush, DotBrush;
-    TSharedPtr<SVerticalBox> CarList, HoodList;
+    TSharedPtr<SVerticalBox> CarList, VariantList;
     TSharedPtr<SScrollBox> Scroll;
     TSharedPtr<SVerticalBox> SunControls;
     TSharedPtr<SSlider> SunSliders[2];
@@ -46,5 +46,5 @@ private:
     float DragSunDeg[2] = {0,0};
     struct FEntry { DvtOperator::FButton Command; TSharedPtr<SButton> Widget; };
     TArray<FEntry> Buttons;
-    int32 LastCar = -2, LastCarCount = -1, LastHoodCount = -1;
+    int32 LastCar = -2, LastCarCount = -1, LastVariantCount = -1;
 };

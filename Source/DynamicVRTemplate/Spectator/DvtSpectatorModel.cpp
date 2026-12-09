@@ -42,13 +42,13 @@ DvtSpectator::FPanel DvtSpectator::ReadPanel(const ADvtVehicle& Vehicle)
     {
         Panel.Car = FText::Format(NSLOCTEXT("DvtSpectator","CarFallback","Car {0}"),FText::AsNumber(Vehicle.GetCarIndex()+1));
     }
-    Panel.bShowHood = Vehicle.GetHoodCount() > 0;
-    if (Panel.bShowHood)
+    Panel.bShowVariant = Vehicle.GetVariantCount() > 0;
+    if (Panel.bShowVariant)
     {
-        Panel.Hood = Vehicle.GetHoodName();
-        if (Panel.Hood.IsEmpty())
+        Panel.Variant = Vehicle.GetVariantName();
+        if (Panel.Variant.IsEmpty())
         {
-            Panel.Hood = FText::Format(NSLOCTEXT("DvtSpectator","HoodFallback","Hood {0}"),FText::AsNumber(Vehicle.GetHoodIndex()+1));
+            Panel.Variant = FText::Format(NSLOCTEXT("DvtSpectator","VariantFallback","Variant {0}"),FText::AsNumber(Vehicle.GetVariantIndex()+1));
         }
     }
     return Panel;

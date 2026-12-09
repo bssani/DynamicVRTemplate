@@ -2,10 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "Components/SceneComponent.h"
-#include "DvtHoodVariantComponent.generated.h"
+#include "DvtVariantComponent.generated.h"
 
 UCLASS(ClassGroup=(Cars), meta=(BlueprintSpawnableComponent))
-class DYNAMICVRTEMPLATE_API UDvtHoodVariantComponent : public USceneComponent
+class DYNAMICVRTEMPLATE_API UDvtVariantComponent : public USceneComponent
 {
     GENERATED_BODY()
 public:

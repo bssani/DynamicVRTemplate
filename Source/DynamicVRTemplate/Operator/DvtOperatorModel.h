@@ -8,7 +8,7 @@ class UWorld;
 
 namespace DvtOperator
 {
-    enum class ECommand { PreviousCar, NextCar, SelectCar, PreviousHood, NextHood, SelectHood, Reapply, Drive, Park, Reset,
+    enum class ECommand { PreviousCar, NextCar, SelectCar, PreviousVariant, NextVariant, SelectVariant, Reapply, Drive, Park, Reset,
         LowerSun, RaiseSun, PreviousAzimuth, NextAzimuth, ResetSun };
     enum class EStyle { Primary, Secondary, Disabled, Current };
     struct FButton
@@ -18,7 +18,7 @@ namespace DvtOperator
     };
     struct FStatus
     {
-        FString Car, Hood, Alignment, LeftHand, RightHand, DriveState, Sun;
+        FString Car, Variant, Alignment, LeftHand, RightHand, DriveState, Sun;
         float SunElevationDeg = 0, SunAzimuthDeg = 0;
         bool bControllableSun = false;
         bool bApplied = false, bNeedsCheck = false;
