@@ -12,21 +12,23 @@ FPlacement& FPlacement::Session() { static FPlacement Placement; return Placemen
 ADvtPlayerController* DvtOperator::FindController(UWorld* World)
 {
     auto* Controller = World && World->IsGameWorld() ? Cast<ADvtPlayerController>(World->GetFirstPlayerController()) : nullptr;
-    return Controller && IsValid(Controller->GetDriveVehicle()) ? Controller : nullptr;
+    return Controller && Controller->GetCarSelection() ? Controller : nullptr;
 }
 
 FDvtCommandDecision DvtOperator::Evaluate(const ADvtPlayerController* Controller, FButton Button)
 {
-    const ADvtVehicle* Vehicle = IsValid(Controller) ? Controller->GetDriveVehicle() : nullptr;
-    if (!IsValid(Vehicle)) { return {false, TEXT("No drive vehicle")}; }
+    const auto* Selection = IsValid(Controller) ? Controller->GetCarSelection() : nullptr;
+    const FDvtCommandDecision NoVehicle{false, TEXT("No drive vehicle")};
+    if (!Selection) { return NoVehicle; }
+    const auto* Vehicle = Controller->GetDriveVehicle();
     switch (Button.Command)
     {
-    case ECommand::PreviousCar: case ECommand::NextCar: return Vehicle->CanStepCar();
-    case ECommand::PreviousVariant: case ECommand::NextVariant: return Vehicle->CanStepVariant();
-    case ECommand::SelectCar: return Vehicle->CanSelectCar(Button.Index);
-    case ECommand::SelectVariant: return Vehicle->CanSelectVariant(Button.Index);
-    case ECommand::Drive: return Vehicle->CanDrive();
-    case ECommand::Park: return Vehicle->CanPark();
+    case ECommand::PreviousCar: case ECommand::NextCar: return Selection->CanStepCar();
+    case ECommand::PreviousVariant: case ECommand::NextVariant: return IsValid(Vehicle) ? Vehicle->CanStepVariant() : NoVehicle;
+    case ECommand::SelectCar: return Selection->CanSelectCar(Button.Index);
+    case ECommand::SelectVariant: return IsValid(Vehicle) ? Vehicle->CanSelectVariant(Button.Index) : NoVehicle;
+    case ECommand::Drive: return IsValid(Vehicle) ? Vehicle->CanDrive() : NoVehicle;
+    case ECommand::Park: return IsValid(Vehicle) ? Vehicle->CanPark() : NoVehicle;
     case ECommand::Reset: return Controller->CanResetVehicle();
     case ECommand::LowerSun: case ECommand::RaiseSun:
     {
@@ -39,7 +41,10 @@ FDvtCommandDecision DvtOperator::Evaluate(const ADvtPlayerController* Controller
     case ECommand::PreviousAzimuth: case ECommand::NextAzimuth: case ECommand::ResetSun:
         return Controller->CanControlSun();
     case ECommand::Reapply:
-        return CanReapply(IsValid(Vehicle->Alignment), IsValid(Vehicle->Alignment) && Vehicle->Alignment->IsFindingAnchor());
+    {
+        const auto* Alignment = Controller->GetAlignment();
+        return CanReapply(IsValid(Alignment), IsValid(Alignment) && Alignment->IsFindingAnchor());
+    }
     }
     return {false, TEXT("Unknown command")};
 }
@@ -84,8 +89,7 @@ EStyle DvtOperator::Style(const ADvtPlayerController* Controller, FButton Button
 {
     const FDvtCommandDecision Decision = Evaluate(Controller, Button);
     if (!Decision) { return Decision.Reason == TEXT("Current") ? EStyle::Current : EStyle::Disabled; }
-    const auto* Vehicle = Controller->GetDriveVehicle();
-    return Button.Command == ECommand::Reapply && Vehicle->Alignment->State == EVRCalAlignmentState::NeedsCheck
+    return Button.Command == ECommand::Reapply && Controller->GetAlignment()->State == EVRCalAlignmentState::NeedsCheck
         ? EStyle::Primary : EStyle::Secondary;
 }
 
@@ -113,14 +117,21 @@ FStatus DvtOperator::ReadStatus(const ADvtPlayerController* Controller)
     Status.Sun = IsValid(Controller) ? Controller->CanControlSun().Reason : TEXT("No sun in this level");
     Status.bControllableSun = IsValid(Controller) && Controller->HasControllableSun();
     if (IsValid(Controller)) { Controller->GetSunAngles(Status.SunElevationDeg,Status.SunAzimuthDeg); }
-    const auto* Vehicle = IsValid(Controller) ? Controller->GetDriveVehicle() : nullptr;
-    if (!IsValid(Vehicle)) { return Status; }
-    Status.DriveState = Vehicle->IsParked() ? TEXT("Parked") : TEXT("Driving");
-    Status.Car = Vehicle->GetCarCount() == 0 ? TEXT("No cars in this vehicle") : FString::Printf(TEXT("%s (%d/%d)"),
-        *Name(Vehicle->GetCarName(), TEXT("Car"), Vehicle->GetCarIndex()), Vehicle->GetCarIndex()+1, Vehicle->GetCarCount());
-    Status.Variant = Vehicle->GetVariantCount() == 0 ? TEXT("No variants") : FString::Printf(TEXT("%s (%d/%d)"),
-        *Name(Vehicle->GetVariantName(), TEXT("Variant"), Vehicle->GetVariantIndex()), Vehicle->GetVariantIndex()+1, Vehicle->GetVariantCount());
-    const auto* Alignment = Vehicle->Alignment.Get();
+    const auto* Selection = IsValid(Controller) ? Controller->GetCarSelection() : nullptr;
+    if (!Selection) { return Status; }
+    const auto* Vehicle = Controller->GetDriveVehicle();
+    Status.Car = Selection->GetCarCount() == 0
+        ? (IsValid(Vehicle) ? TEXT("No cars in this vehicle") : TEXT("No cars in this set"))
+        : FString::Printf(TEXT("%s (%d/%d)"), *Name(Selection->GetCarName(), TEXT("Car"), Selection->GetCarIndex()),
+            Selection->GetCarIndex()+1, Selection->GetCarCount());
+    if (IsValid(Vehicle))
+    {
+        Status.DriveState = Vehicle->IsParked() ? TEXT("Parked") : TEXT("Driving");
+        Status.Variant = Vehicle->GetVariantCount() == 0 ? TEXT("No variants") : FString::Printf(TEXT("%s (%d/%d)"),
+            *Name(Vehicle->GetVariantName(), TEXT("Variant"), Vehicle->GetVariantIndex()), Vehicle->GetVariantIndex()+1, Vehicle->GetVariantCount());
+    }
+    else { Status.Variant.Reset(); }
+    const auto* Alignment = Controller->GetAlignment();
     Status.bApplied = IsValid(Alignment) && Alignment->State == EVRCalAlignmentState::Applied;
     Status.bNeedsCheck = IsValid(Alignment) && Alignment->State == EVRCalAlignmentState::NeedsCheck;
     Status.Alignment = AlignmentText(IsValid(Alignment), Status.bApplied, Status.bNeedsCheck,

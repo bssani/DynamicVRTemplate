@@ -6,7 +6,9 @@
 #include "DvtPlayerController.generated.h"
 
 class ADvtVehicle;
+class ADvtStaticCarSet;
 class ADirectionalLight;
+class IDvtCarSelection;
 class UInputAction;
 class UInputMappingContext;
 class UVRCalAlignmentComponent;
@@ -46,6 +48,8 @@ public:
     UFUNCTION(BlueprintCallable, Category="Cars")
     void SelectVariant(int32 Index);
     ADvtVehicle* GetDriveVehicle() const;
+    IDvtCarSelection* GetCarSelection() const;
+    UVRCalAlignmentComponent* GetAlignment() const;
     FDvtCommandDecision CanResetVehicle() const;
 
     UFUNCTION(BlueprintCallable, Category="Sun")
@@ -111,6 +115,8 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<ADvtVehicle> Vehicle;
+    UPROPERTY(Transient)
+    TObjectPtr<ADvtStaticCarSet> StaticCarSet;
     DvtDrive::FResetSequence ResetSequence;
     FTransform PendingResetTarget;
 };

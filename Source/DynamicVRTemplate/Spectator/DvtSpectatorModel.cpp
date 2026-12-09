@@ -1,7 +1,6 @@
 #include "Spectator/DvtSpectatorModel.h"
+#include "Cars/DvtCarSelection.h"
 #include "Drive/DvtVehicle.h"
-#include "Engine/World.h"
-#include "EngineUtils.h"
 
 bool DvtSpectator::FLayout::Update(FIntPoint WindowSize, float EyeAspect, float MinPanelWidth)
 {
@@ -22,33 +21,30 @@ bool DvtSpectator::FLayout::Update(FIntPoint WindowSize, float EyeAspect, float 
     return true;
 }
 
-ADvtVehicle* DvtSpectator::FindVehicle(UWorld* World)
+AActor* DvtSpectator::FindSource(UWorld* World)
 {
-    if (!World) { return nullptr; }
-    ADvtVehicle* Vehicle = nullptr;
-    for (TActorIterator<ADvtVehicle> It(World); It; ++It)
-    {
-        if (Vehicle) { return nullptr; }
-        Vehicle = *It;
-    }
-    return Vehicle && Vehicle->GetCarCount() >= 1 && Vehicle->GetCarIndex() >= 0 ? Vehicle : nullptr;
+    AActor* Source = IDvtCarSelection::FindSingleSource(World);
+    const auto* Selection = Cast<IDvtCarSelection>(Source);
+    return Selection && Selection->GetCarCount() >= 1 && Selection->GetCarIndex() >= 0 ? Source : nullptr;
 }
 
-DvtSpectator::FPanel DvtSpectator::ReadPanel(const ADvtVehicle& Vehicle)
+DvtSpectator::FPanel DvtSpectator::ReadPanel(const AActor& Source)
 {
     FPanel Panel;
-    Panel.Car = Vehicle.GetCarName();
+    const auto* Selection = CastChecked<IDvtCarSelection>(&Source);
+    Panel.Car = Selection->GetCarName();
     if (Panel.Car.IsEmpty())
     {
-        Panel.Car = FText::Format(NSLOCTEXT("DvtSpectator","CarFallback","Car {0}"),FText::AsNumber(Vehicle.GetCarIndex()+1));
+        Panel.Car = FText::Format(NSLOCTEXT("DvtSpectator","CarFallback","Car {0}"),FText::AsNumber(Selection->GetCarIndex()+1));
     }
-    Panel.bShowVariant = Vehicle.GetVariantCount() > 0;
+    const auto* Vehicle = Cast<ADvtVehicle>(&Source);
+    Panel.bShowVariant = Vehicle && Vehicle->GetVariantCount() > 0;
     if (Panel.bShowVariant)
     {
-        Panel.Variant = Vehicle.GetVariantName();
+        Panel.Variant = Vehicle->GetVariantName();
         if (Panel.Variant.IsEmpty())
         {
-            Panel.Variant = FText::Format(NSLOCTEXT("DvtSpectator","VariantFallback","Variant {0}"),FText::AsNumber(Vehicle.GetVariantIndex()+1));
+            Panel.Variant = FText::Format(NSLOCTEXT("DvtSpectator","VariantFallback","Variant {0}"),FText::AsNumber(Vehicle->GetVariantIndex()+1));
         }
     }
     return Panel;

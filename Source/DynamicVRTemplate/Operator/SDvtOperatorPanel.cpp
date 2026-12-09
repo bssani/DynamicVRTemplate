@@ -138,21 +138,23 @@ TSharedRef<SWidget> SDvtOperatorPanel::SunRow(int32 Axis)
 void SDvtOperatorPanel::RebuildLists()
 {
     const auto* Controller = Subsystem.IsValid() ? FindController(Subsystem->GetWorld()) : nullptr;
-    const auto* Vehicle = Controller ? Controller->GetDriveVehicle() : nullptr;
-    if (!Vehicle) { return; }
-    if (LastCar == Vehicle->GetCarIndex() && LastCarCount == Vehicle->GetCarCount() && LastVariantCount == Vehicle->GetVariantCount()) { return; }
-    LastCar = Vehicle->GetCarIndex(); LastCarCount = Vehicle->GetCarCount(); LastVariantCount = Vehicle->GetVariantCount();
+    if (!Controller) { return; }
+    const auto* Selection = Controller->GetCarSelection();
+    const auto* Vehicle = Controller->GetDriveVehicle();
+    const int32 VariantCount = IsValid(Vehicle) ? Vehicle->GetVariantCount() : 0;
+    if (LastCar == Selection->GetCarIndex() && LastCarCount == Selection->GetCarCount() && LastVariantCount == VariantCount) { return; }
+    LastCar = Selection->GetCarIndex(); LastCarCount = Selection->GetCarCount(); LastVariantCount = VariantCount;
     Buttons.RemoveAll([](const FEntry& Entry) { return Entry.Command.Command == ECommand::SelectCar || Entry.Command.Command == ECommand::SelectVariant; });
     CarList->ClearChildren(); VariantList->ClearChildren();
     for (int32 I = 0; I < LastCarCount; ++I)
     {
-        CarList->AddSlot().AutoHeight().Padding(0,6,0,0)[Button({ECommand::SelectCar,I}, Name(Vehicle->GetCarNameAt(I),TEXT("Car"),I))];
+        CarList->AddSlot().AutoHeight().Padding(0,6,0,0)[Button({ECommand::SelectCar,I}, Name(Selection->GetCarNameAt(I),TEXT("Car"),I))];
     }
     for (int32 I = 0; I < LastVariantCount; ++I)
     {
         VariantList->AddSlot().AutoHeight().Padding(0,6,0,0)[Button({ECommand::SelectVariant,I}, Name(Vehicle->GetVariantNameAt(I),TEXT("Variant"),I))];
     }
-    if (!LastVariantCount && LastCarCount)
+    if (IsValid(Vehicle) && !LastVariantCount && LastCarCount)
     {
         VariantList->AddSlot().AutoHeight().Padding(0,6,0,0)[SNew(STextBlock).Text(FText::FromString(TEXT("No variants")))
             .Font(Font(14)).ColorAndOpacity(DvtUiStyle::SecondaryText)];
@@ -169,6 +171,12 @@ void SDvtOperatorPanel::Construct(const FArguments& Args)
     DotBrush = FSlateRoundedBoxBrush(FLinearColor::White, 4.f);
     const auto Controller = Subsystem.IsValid() ? FindController(Subsystem->GetWorld()) : nullptr;
     Status = ReadStatus(Controller);
+    const bool bStaticView = Controller && !IsValid(Controller->GetDriveVehicle());
+    const auto DrivingOnly = [bStaticView](TSharedRef<SWidget> Widget)
+    {
+        if (bStaticView) { Widget->SetVisibility(EVisibility::Collapsed); }
+        return Widget;
+    };
     SAssignNew(CarList,SVerticalBox); SAssignNew(VariantList,SVerticalBox);
     const auto Pair = [this](ECommand Left, ECommand Right)
     {
@@ -182,9 +190,9 @@ void SDvtOperatorPanel::Construct(const FArguments& Args)
     const auto VariantContent = SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()[Pair(ECommand::PreviousVariant,ECommand::NextVariant)]
         + SVerticalBox::Slot().AutoHeight()[VariantList.ToSharedRef()];
-    const auto EmptyCars = []()
+    const auto EmptyCars = [bStaticView]()
     {
-        return SNew(STextBlock).Text(FText::FromString(TEXT("No cars in this vehicle")))
+        return SNew(STextBlock).Text(FText::FromString(bStaticView ? TEXT("No cars in this set") : TEXT("No cars in this vehicle")))
             .Font(Font(14)).ColorAndOpacity(DvtUiStyle::SecondaryText);
     };
     const auto HasCars = [this]() { return LastCarCount > 0 ? EVisibility::Visible : EVisibility::Collapsed; };
@@ -205,11 +213,11 @@ void SDvtOperatorPanel::Construct(const FArguments& Args)
             [SNew(SBorder).BorderImage(&HeaderBrush).Padding(16)
                 [SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight()[StatusText(&FStatus::Car,20,true,true)]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[StatusText(&FStatus::Variant,16,false,true)]]]
+                    + SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[DrivingOnly(StatusText(&FStatus::Variant,16,false,true))]]]
             + SScrollBox::Slot().Padding(0,0,0,10)[Section(TEXT("Car"),SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[CarEmpty] + SVerticalBox::Slot().AutoHeight()[CarContent])]
-            + SScrollBox::Slot().Padding(0,0,0,10)[Section(TEXT("Variant"),SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight()[VariantEmpty] + SVerticalBox::Slot().AutoHeight()[VariantContent])]
+            + SScrollBox::Slot().Padding(bStaticView ? FMargin(0) : FMargin(0,0,0,10))[DrivingOnly(Section(TEXT("Variant"),SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight()[VariantEmpty] + SVerticalBox::Slot().AutoHeight()[VariantContent]))]
             + SScrollBox::Slot().Padding(0,0,0,10)[Section(TEXT("Alignment"),SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)
                 [SNew(SHorizontalBox)
@@ -219,10 +227,10 @@ void SDvtOperatorPanel::Construct(const FArguments& Args)
                         { return FSlateColor(Status.bApplied ? DvtUiStyle::Applied : DvtUiStyle::NeedsCheck); })]]
                     + SHorizontalBox::Slot().FillWidth(1)[StatusText(&FStatus::Alignment,14)]]
                 + SVerticalBox::Slot().AutoHeight()[Button({ECommand::Reapply})])]
-            + SScrollBox::Slot().Padding(0,0,0,10)[Section(TEXT("Vehicle"),SNew(SVerticalBox)
+            + SScrollBox::Slot().Padding(bStaticView ? FMargin(0) : FMargin(0,0,0,10))[DrivingOnly(Section(TEXT("Vehicle"),SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,6)[StatusText(&FStatus::DriveState,14)]
                 + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,6)[Pair(ECommand::Drive,ECommand::Park)]
-                + SVerticalBox::Slot().AutoHeight()[Button({ECommand::Reset})])]
+                + SVerticalBox::Slot().AutoHeight()[Button({ECommand::Reset})]))]
             + SScrollBox::Slot().Padding(0,0,0,10)[Section(TEXT("Sun"),SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[SunControls.ToSharedRef()]
                 + SVerticalBox::Slot().AutoHeight().Padding(0,6,0,0)[StatusText(&FStatus::Sun,14)])]

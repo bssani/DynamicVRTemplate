@@ -5,6 +5,7 @@
 #include "Drive/DvtResetPoint.h"
 #include "Drive/DvtVehicle.h"
 #include "Drive/DvtVRPawn.h"
+#include "Cars/DvtStaticCarSet.h"
 #include "Calibration/DvtCalibrationLogic.h"
 #include "VRCalAlignmentComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -26,6 +27,18 @@ ADvtPlayerController::ADvtPlayerController()
 }
 
 ADvtVehicle* ADvtPlayerController::GetDriveVehicle() const { return Vehicle.Get(); }
+IDvtCarSelection* ADvtPlayerController::GetCarSelection() const
+{
+    if (IsValid(Vehicle)) { return Vehicle.Get(); }
+    return IsValid(StaticCarSet) ? StaticCarSet.Get() : nullptr;
+}
+
+UVRCalAlignmentComponent* ADvtPlayerController::GetAlignment() const
+{
+    if (IsValid(Vehicle)) { return Vehicle->Alignment; }
+    return IsValid(StaticCarSet) ? StaticCarSet->Alignment.Get() : nullptr;
+}
+
 FDvtCommandDecision ADvtPlayerController::CanResetVehicle() const
 {
     return IsValid(Vehicle) ? ResetSequence.CanRequest() : FDvtCommandDecision{false, TEXT("No drive vehicle")};
@@ -35,14 +48,14 @@ void ADvtPlayerController::BeginPlay()
 {
     Super::BeginPlay();
     FindSun();
-    TArray<ADvtVehicle*> Vehicles;
-    for (TActorIterator<ADvtVehicle> It(GetWorld()); It; ++It) { Vehicles.Add(*It); }
-    if (!DvtDrive::HasSingleVehicle(Vehicles.Num()))
+    AActor* Source = IDvtCarSelection::FindSingleSource(GetWorld());
+    if (!Source)
     {
-        UE_LOG(LogDvtDrive, Error, TEXT("Expected exactly one drive vehicle; found %d. Driving disabled."), Vehicles.Num());
+        UE_LOG(LogDvtDrive, Error, TEXT("Expected exactly one drive vehicle or static car set. Car mode disabled."));
         return;
     }
-    Vehicle = Vehicles[0];
+    Vehicle = Cast<ADvtVehicle>(Source);
+    StaticCarSet = Cast<ADvtStaticCarSet>(Source);
     AttachVRPawn();
     if (ULocalPlayer* LocalPlayer = GetLocalPlayer())
     {
@@ -114,10 +127,12 @@ void ADvtPlayerController::OnPossess(APawn* InPawn)
 
 void ADvtPlayerController::AttachVRPawn()
 {
-    if (IsValid(Vehicle) && GetPawn() && DvtCalibration::ShouldAttachToDriver(GetPawn()->GetAttachParentActor(), Vehicle))
+    USceneComponent* DriverOrigin = IsValid(Vehicle) ? Vehicle->DriverOrigin.Get()
+        : IsValid(StaticCarSet) ? StaticCarSet->DriverOrigin.Get() : nullptr;
+    if (DriverOrigin && GetPawn() && DvtCalibration::ShouldAttachToDriver(GetPawn()->GetAttachParentActor(), DriverOrigin->GetOwner()))
     {
         // Preserve the kit's relative transform in either startup order (S4 D3).
-        GetPawn()->AttachToComponent(Vehicle->DriverOrigin, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+        GetPawn()->AttachToComponent(DriverOrigin, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
     }
 }
 
@@ -157,13 +172,14 @@ void ADvtPlayerController::Steer(const FInputActionValue& Value)
 
 void ADvtPlayerController::ReapplyAlignment()
 {
-    if (!IsValid(Vehicle) || !IsValid(Vehicle->Alignment)) { return; }
+    auto* Alignment = GetAlignment();
+    if (!IsValid(Alignment)) { return; }
     bool bRequested;
 #if WITH_DEV_AUTOMATION_TESTS
-    if (ReapplyForTest) { bRequested = ReapplyForTest(Vehicle->Alignment); }
+    if (ReapplyForTest) { bRequested = ReapplyForTest(Alignment); }
     else
 #endif
-    { bRequested = Vehicle->Alignment->RequestReapply(); }
+    { bRequested = Alignment->RequestReapply(); }
     if (!bRequested)
     {
         UE_LOG(LogDvtDrive, Log, TEXT("Alignment reapply deferred while finding an anchor."));
@@ -184,10 +200,10 @@ void ADvtPlayerController::SteerCompleted(const FInputActionValue&) { Steer(FInp
 void ADvtPlayerController::ThrottleCompleted(const FInputActionValue&) { Throttle(FInputActionValue(0.f)); }
 void ADvtPlayerController::BrakeCompleted(const FInputActionValue&) { Brake(FInputActionValue(0.f)); }
 
-void ADvtPlayerController::PreviousCar() { if (IsValid(Vehicle)) { Vehicle->PreviousCar(); } }
-void ADvtPlayerController::SelectCar(int32 Index) { if (IsValid(Vehicle)) { Vehicle->SelectCar(Index); } }
+void ADvtPlayerController::PreviousCar() { if (auto* Selection = GetCarSelection()) { Selection->PreviousCar(); } }
+void ADvtPlayerController::SelectCar(int32 Index) { if (auto* Selection = GetCarSelection()) { Selection->SelectCar(Index); } }
 void ADvtPlayerController::SelectVariant(int32 Index) { if (IsValid(Vehicle)) { Vehicle->SelectVariant(Index); } }
-void ADvtPlayerController::NextCar() { if (IsValid(Vehicle)) { Vehicle->NextCar(); } }
+void ADvtPlayerController::NextCar() { if (auto* Selection = GetCarSelection()) { Selection->NextCar(); } }
 void ADvtPlayerController::PreviousVariant() { if (IsValid(Vehicle)) { Vehicle->PreviousVariant(); } }
 void ADvtPlayerController::NextVariant() { if (IsValid(Vehicle)) { Vehicle->NextVariant(); } }
 void ADvtPlayerController::Park() { if (IsValid(Vehicle)) { Vehicle->SetParked(true); } }

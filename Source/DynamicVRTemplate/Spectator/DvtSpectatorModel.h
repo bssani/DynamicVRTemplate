@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "HeadMountedDisplayTypes.h"
 
-class ADvtVehicle;
+class AActor;
 class UWorld;
 
 namespace DvtSpectator
@@ -26,6 +26,6 @@ namespace DvtSpectator
         bool bShowVariant = false;
     };
 
-    ADvtVehicle* FindVehicle(UWorld* World);
-    FPanel ReadPanel(const ADvtVehicle& Vehicle);
+    AActor* FindSource(UWorld* World);
+    FPanel ReadPanel(const AActor& Source);
 }

@@ -1,5 +1,5 @@
 #include "Spectator/DvtSpectatorSubsystem.h"
-#include "Drive/DvtVehicle.h"
+#include "GameFramework/Actor.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -59,11 +59,11 @@ bool UDvtSpectatorSubsystem::TryStart()
 {
     ISpectatorScreenController* Screen = SpectatorScreen();
     if (!Screen || !FSlateApplication::IsInitialized() || !GetWorld()->GetFirstPlayerController()) { return false; }
-    Vehicle = DvtSpectator::FindVehicle(GetWorld());
-    if (!Vehicle.IsValid()) { return false; }
+    CarSource = DvtSpectator::FindSource(GetWorld());
+    if (!CarSource.IsValid()) { return false; }
     ScreenLayout = DvtSpectator::FLayout();
     if (!ScreenLayout.Update(WindowSize(GetWorld()),EyeAspect,MinPanelWidth)) { return false; }
-    CurrentPanel = DvtSpectator::ReadPanel(*Vehicle.Get());
+    CurrentPanel = DvtSpectator::ReadPanel(*CarSource.Get());
     SlateWidget = MakeWidget();
     WidgetRenderer = new FWidgetRenderer(true);
     RenderTarget = FWidgetRenderer::CreateTargetFor(FVector2D(ScreenLayout.PanelPixels),TF_Bilinear,false);
@@ -93,14 +93,14 @@ void UDvtSpectatorSubsystem::Tick(float DeltaTime)
     }
     if (!RenderTarget) { return; }
     ISpectatorScreenController* Screen = SpectatorScreen();
-    if (!Screen || !Vehicle.IsValid()) { Stop(); return; }
+    if (!Screen || !CarSource.IsValid()) { Stop(); return; }
     RedrawCountdown -= DeltaTime;
     if (RedrawCountdown > 0) { return; }
     const float Interval = 1.f/FMath::Max(1.f,RedrawsPerSecond);
     RedrawCountdown = Interval;
     const FIntPoint Size = WindowSize(GetWorld());
     if (Size.X <= 0 || Size.Y <= 0) { return; }
-    CurrentPanel = DvtSpectator::ReadPanel(*Vehicle.Get());
+    CurrentPanel = DvtSpectator::ReadPanel(*CarSource.Get());
     if (ScreenLayout.Update(Size,EyeAspect,MinPanelWidth))
     {
         Screen->SetSpectatorScreenModeTexturePlusEyeLayout(ScreenLayout.Layout);
@@ -192,7 +192,7 @@ void UDvtSpectatorSubsystem::Stop()
     }
     // Defer release until render-thread Slate work finishes (S5 D1).
     if (WidgetRenderer) { BeginCleanup(WidgetRenderer); WidgetRenderer = nullptr; }
-    SlateWidget.Reset(); RenderTarget = nullptr; Vehicle.Reset();
+    SlateWidget.Reset(); RenderTarget = nullptr; CarSource.Reset();
     bPending = false;
 }
 
