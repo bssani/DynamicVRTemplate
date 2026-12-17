@@ -338,7 +338,18 @@ bool FDvtStaticVariantCleanup::RunTest(const FString&)
     auto* OtherRoot = F.Actor();
     auto* OtherPart = F.Actor(OtherRoot);
     Set->Cars = {{Root, {}, {{{}, {nullptr, OtherPart, Root, Child}}, {{}, {Part, Part}}, {{}, {Part}}}}, {OtherRoot, {}, {}}};
-    AddExpectedError(TEXT("Removed 6 invalid variant part entries from car"), EAutomationExpectedErrorFlags::Contains, 1);
+    const auto ExpectWarning = [this, Root](const FString& PartName, int32 VariantNumber, const TCHAR* Reason)
+    {
+        const FString Message = FString::Printf(TEXT("Skipping variant part %s in car %s variant %d (): %s."),
+            *PartName, *Root->GetName(), VariantNumber, Reason);
+        AddExpectedMessagePlain(Message, ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+    };
+    ExpectWarning(TEXT("None"), 1, TEXT("null"));
+    ExpectWarning(Root->GetName(), 1, TEXT("car root"));
+    ExpectWarning(OtherPart->GetName(), 1, TEXT("not under car root"));
+    ExpectWarning(Part->GetName(), 2, TEXT("duplicate"));
+    ExpectWarning(Part->GetName(), 3, TEXT("duplicate"));
+    ExpectWarning(Child->GetName(), 1, TEXT("nested"));
     Set->DispatchBeginPlay();
     TestEqual(TEXT("Empty variants still count"), Set->GetVariantCount(), 3);
     TestTrue(TEXT("Foreign, root, null and nested parts removed"), Set->Cars[0].Variants[0].Parts.IsEmpty());
