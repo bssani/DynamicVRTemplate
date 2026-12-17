@@ -24,8 +24,9 @@
 | D-12 | **주 콘텐츠는 hood가 주행 중 어떻게 보이느냐** | 주행은 수단이다(사용자 2026-11-24). 주행 감각·차량 튜닝·속도 표시에 일을 들이지 않는다. Chaos 차량은 템플릿 기본값에서 시작하고, 흔들림·멀미가 hood 보기를 방해할 때만 손본다 |
 | D-13 | **차량 Reset = 가까운 reset point로, 페이드** | 차가 박거나 길을 벗어나면 진행자가 Reset한다(키 `Backspace` + 진행자 창 버튼). 레벨에 놓은 reset point Actor(화살표 = 차 방향) 중 **차에서 가장 가까운 곳**으로 옮긴다. 하나도 없으면 Play 시작 때 차의 자리로. 순서: 검게 페이드 아웃 → 이동·속도 0 → 페이드 인(`PlayerCameraManager::StartCameraFade`, AI_Driving `AI_DrivingPawn.cpp:595-640`의 즉시 검게 → 페이드 인을 아웃·인으로). **AI_Driving과 달리 recenter하지 않는다**(정렬이 깨짐). VR Pawn은 차에 붙어 있어 같이 옮겨진다. 페이드는 글이 아니므로 D-06에 걸리지 않는다. 자동 충돌 감지 없음 |
 | D-14 | **정차 모드** (사용자 2026-12-09) | 서 있는 차를 보는 용도로도 쓴다. 차량 `bParked`(Play 시작 상태) + 진행자 창 `Drive`/`Park`. 정차 = Chaos `SetParked`(네 바퀴 잡음), 페달 무시, **조향은 됨**(가상 휠·앞바퀴가 벅 휠을 따름). 움직이는 중(> 5 km/h)에는 정차 안 됨. Reset 뒤에도 유지. 키 없음 ([S10](Specs/S10-parked-mode.md)) |
-| D-15 | **정적 보기 레벨** (사용자 2026-12-10) | Datasmith 등으로 월드에 이미 맞는 자리에 놓인 차들을 BP로 만들지 않고 **보이기만 바꿔** 본다. 레벨에 차량 대신 차 세트 Actor(`ADvtStaticCarSet`, 목록 = 차 루트 Actor + 이름)를 두면 정적 보기가 된다. 주행·페달·Reset·정차·variant·운전대 회전 없음. 정렬점·`DriverOrigin`은 차 세트 BP에, 정렬은 정적 정렬 레벨에서 따로(D-16). 추적 손 보임, 손 mesh는 `BP_DvtVRPawn`에서 바꿈(주행에도 같음). 진행자 창·관전 화면은 차 이름만, 해 조절 있음. 샘플 `L_StaticView` ([S12](Specs/S12-static-view.md)) |
+| D-15 | **정적 보기 레벨** (사용자 2026-12-10) | Datasmith 등으로 월드에 이미 맞는 자리에 놓인 차들을 BP로 만들지 않고 **보이기만 바꿔** 본다. 레벨에 차량 대신 차 세트 Actor(`ADvtStaticCarSet`, 목록 = 차 루트 Actor + 이름)를 두면 정적 보기가 된다. 주행·페달·Reset·정차·운전대 회전 없음. variant는 D-17. 정렬점·`DriverOrigin`은 차 세트 BP에, 정렬은 정적 정렬 레벨에서 따로(D-16). 추적 손 보임, 손 mesh는 `BP_DvtVRPawn`에서 바꿈(주행에도 같음). 진행자 창·관전 화면은 차·variant 이름(D-17), 해 조절 있음. 샘플 `L_StaticView` ([S12](Specs/S12-static-view.md)) |
 | D-16 | **주행(dynamic)·정적(static) 나누기** (사용자 2026-12-17) | 맵을 `Content/Samples/Maps/Dynamic/`(`L_DynamicDrive`·`L_DynamicCalibrate`)과 `Static/`(`L_StaticView`·`L_StaticCalibrate`)으로 나눈다. 정렬 component는 owner가 정하는 모드에 따라 `Saved/Calibration/Dynamic/Alignment.json` 또는 `Static/Alignment.json`에 저장·읽기(키트 `CalibrationDirectory` override, 키트는 고치지 않음). 정적 점은 차량과 같을 필요 없음 — 차 세트 BP `BP_DvtStaticCarSet`에 두고 두 정적 레벨이 같이 쓴다. 옛 `Saved/Calibration/Alignment.json`은 자동으로 옮기지 않고 경고 로그만 ([S13](Specs/S13-split-dynamic-static.md)) |
+| D-17 | **정적 보기 variant** (사용자 2026-12-17) | 정적 보기에서도 주행처럼 차마다 variant를 바꾼다. 차 세트 `Cars` 항목에 `Variants`(이름 + 부품 Actor 목록). 고르지 않은 variant 부품과 그 밑 Actor를 숨긴다(보이기만, 위치 그대로). 번호 유지·쿨다운·키 `[`/`]`·진행자 창 `Variant`·관전 화면 variant 이름은 주행과 같다. 차 고르기 인터페이스에 variant를 더한다 ([S14](Specs/S14-static-variants.md)) |
 
 ## 3. 질문 → 결정 (사용자 2026-11-24)
 
@@ -50,7 +51,7 @@
 | 정렬 | VRCalibrationKit(복사해 넣고 출처 커밋을 적음). GameMode가 Stage 원점·WorldToMeters 100. 정렬 레벨은 따로(카메라는 거기서만), 주행·정적마다 하나씩, 저장값도 따로(D-16) |
 | 관전 화면 | D-07 |
 | 진행자 창 | D-08, §5 |
-| 정적 보기 | D-15. 차 세트 Actor(정렬점·`DriverOrigin`·차 목록, BP `BP_DvtStaticCarSet`), 같은 GameMode·controller·Pawn. 레벨에 차량이 있으면 주행, 차 세트가 있으면 정적 보기. 정렬은 `L_StaticCalibrate`(D-16) |
+| 정적 보기 | D-15. 차 세트 Actor(정렬점·`DriverOrigin`·차 목록, BP `BP_DvtStaticCarSet`), 같은 GameMode·controller·Pawn. 레벨에 차량이 있으면 주행, 차 세트가 있으면 정적 보기. 정렬은 `L_StaticCalibrate`(D-16). 차마다 variant = 부품 Actor 묶음(D-17) |
 
 ## 5. 진행자 창 내용 (Q-03)
 
@@ -60,7 +61,7 @@
 - **차량**: `Parked`/`Driving` 상태와 `Drive`·`Park` 버튼(D-14), `Reset vehicle` 버튼(D-13, 가까운 reset point로 페이드 이동)
 - **손**: 왼손·오른손 추적 여부
 - **태양**: DirectionalLight 높이(0–90°)·방위(월드 기준) 슬라이더, `Level default`. Play 동안만, Movable 빛만(사용자 2026-12-06, [S9](Specs/S9-sun-direction.md))
-- 정적 보기 레벨(D-15)에서는 차·정렬·손·태양만(Variant·차량 칸 없음)
+- 정적 보기 레벨(D-15)에서는 차·Variant·정렬·손·태양(차량 칸 없음, D-17)
 - 넣지 않음: 속도, Recenter(정렬이 깨짐), 헤드셋으로 보내는 글
 
 ## 6. 단계
@@ -80,9 +81,10 @@
 | **S11** | hood → variant 이름 — [명세](Specs/S11-variant-naming.md) | D-02(바뀜): 코드·UI·입력 액션 이름, CoreRedirects(git 밖 에셋용, 영구) | 기존 시험 그대로 통과, redirect 시험. Quest (T-03·T-05·T-06 그대로) |
 | **S12** | 정적 보기 레벨 — [명세](Specs/S12-static-view.md) | D-15: `ADvtStaticCarSet`, 차 고르기 인터페이스(차량·차 세트 공용), 진행자 창·관전 화면 정적 모드, `BP_DvtVRPawn`(손 mesh), `L_StaticView` | 자동화 시험: 보이기 바꾸기·원래 숨김·목록 정리·위치 그대로·모드 고르기·창·관전·해. Quest (T-10) |
 | **S13** | 주행·정적 나누기 — [명세](Specs/S13-split-dynamic-static.md) | D-16: 정렬 component 하위 클래스(모드별 저장 폴더), 맵 폴더·이름, `L_StaticCalibrate`, `BP_DvtStaticCarSet`, 옛 파일 경고 | 자동화 시험: 모드·경로·저장 나뉨·옛 파일 경고·정적 BP 점. Quest (T-04·T-10) |
+| **S14** | 정적 보기 variant — [명세](Specs/S14-static-variants.md) | D-17: 차 세트 `Variants`(부품 Actor), 인터페이스에 variant, controller·진행자 창·관전 화면 정적 variant | 자동화 시험: 보이기·바꾸기·번호 유지·원래 숨김·목록 정리·위치 그대로·창·관전. Quest (T-10) |
 | **S7** | 회사 환경 통합 | CAD 차체·variant(`Content/CAD/`), 회사 맵(`Content/Local/`), 실제 차 세트 | Quest 전체 흐름 (T-07) |
 
-순서: S1 → S2 → S3 → S4 → S5 → S6 → S8 → S9 → S10 → S11 → S12 → S13 → S7. S3은 S2 뒤(차마다 휠 반지름·손 자리를 S2 컴포넌트에 넣는다). S4는 VRCalibrationKit `main@e915647`(PR #2 머지, 기기 시험 끝, 2026-11-24)를 가져온다.
+순서: S1 → S2 → S3 → S4 → S5 → S6 → S8 → S9 → S10 → S11 → S12 → S13 → S14 → S7. S3은 S2 뒤(차마다 휠 반지름·손 자리를 S2 컴포넌트에 넣는다). S4는 VRCalibrationKit `main@e915647`(PR #2 머지, 기기 시험 끝, 2026-11-24)를 가져온다.
 
 ## 7. 시험 (Quest 3, 상태는 전부 `not-tested`)
 
@@ -97,7 +99,7 @@
 | T-07 | 회사 맵·CAD로 전체 흐름 |
 | T-08 | 운전 중 진행자 창에서 태양 높이·방위를 바꾸면 그림자·하늘·hood 반사가 바뀐다. 끄는 동안·뒤에 운전이 끊기지 않음. `Level default`로 돌아옴 |
 | T-09 | 진행자 창 `Park` 뒤 벅 페달을 밟아도 차가 움직이지 않고, 벅 휠로 가상 휠·앞바퀴가 돈다. 달리는 중에는 `Park`가 흐림. `Drive` 뒤 바로 주행. `bParked`로 시작하면 처음부터 서 있음 |
-| T-10 | 정적 보기 레벨: `L_StaticCalibrate` 정렬값으로 벅 자리가 맞음, 차 바꾸기(키·진행자 창)에 한 대만 보임, 손이 추적대로 보임(바꾼 손 mesh 포함), 관전 화면 차 이름, 해 조절, 헤드셋에 글 없음 |
+| T-10 | 정적 보기 레벨: `L_StaticCalibrate` 정렬값으로 벅 자리가 맞음, 차 바꾸기(키·진행자 창)에 한 대만 보임, variant 바꾸기(`[`/`]`·진행자 창)에 고른 부품만 보임, 손이 추적대로 보임(바꾼 손 mesh 포함), 관전 화면 차·variant 이름, 해 조절, 헤드셋에 글 없음 |
 
 ## 8. 위험
 
@@ -125,3 +127,4 @@
 - 2026-12-09 — 정차 모드 추가(사용자): D-14, §4·§5, S10 명세, T-09. hood 교체를 일반 이름 variant로(사용자: 다른 부품도 바꿀 수 있음): D-02·D-07·§1·§4·§5·T-03·T-05 낱말, S11 명세. 지난 명세·리뷰와 Q-05·Q-06(사용자 답 기록)은 그대로 둠. D-12(주 콘텐츠는 hood 보기)는 그대로.
 - 2026-12-10 — 정적 보기 레벨 추가(사용자): Datasmith 차를 월드에 둔 채 보이기만 바꿈, 주행·variant·상호작용 없음, 손은 보이고 mesh는 BP Pawn에서 바꿈, 진행자 창·관전 화면은 차 이름만, 해 조절 있음. D-15, §4·§5, S12 명세, T-10.
 - 2026-12-17 — 주행·정적 나누기(사용자): 정렬 레벨·`Alignment.json`을 모드마다 따로, 맵 폴더 `Dynamic/`·`Static/`(`L_DriveTest` → `L_DynamicDrive`, `L_Calibrate` → `L_DynamicCalibrate`, 새 `L_StaticCalibrate`), 차 세트 BP. D-16, D-01·D-06·D-15·§4·T-04·T-10, S13 명세. 지난 명세·리뷰의 옛 맵 이름은 그대로 둠.
+- 2026-12-17 — 정적 보기 variant(사용자): 정적에서도 주행처럼 부품을 바꿈. D-17, D-15·§4·§5·T-10, S14 명세. D-15의 "variant 없음"을 지움.
