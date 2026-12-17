@@ -38,8 +38,8 @@
 
 | # | 내용 | 상태 |
 |---|---|---|
-| R1-1 | 목록 정리 경고가 차마다 개수 한 줄뿐이다(`Removed %d invalid variant part entries from car %s.`). 명세 D3은 빠진 항목마다 한 줄씩을 뜻했다. 회사 맵에서 Datasmith 차 5대에 부품을 넣다 보면 어느 Actor가 왜 빠졌는지가 필요하다. 항목마다 variant 이름·Actor 이름·이유(null / not under root / duplicate / nested)를 적어 주면 좋다. 머지를 막지 않는다 | 열림 |
-| R1-2 | (S13 R1-1에서 이어짐) README "Operator window"에 "Neither calibration level opens this window."가 아직 없다 | 열림 |
+| R1-1 | 목록 정리 경고가 차마다 개수 한 줄뿐이다(`Removed %d invalid variant part entries from car %s.`). 명세 D3은 빠진 항목마다 한 줄씩을 뜻했다. 회사 맵에서 Datasmith 차 5대에 부품을 넣다 보면 어느 Actor가 왜 빠졌는지가 필요하다. 항목마다 variant 이름·Actor 이름·이유(null / not under root / duplicate / nested)를 적어 주면 좋다. 머지를 막지 않는다 | 반영함 (`10d3742`, S15) |
+| R1-2 | (S13 R1-1에서 이어짐) README "Operator window"에 "Neither calibration level opens this window."가 아직 없다 | 반영함 (`10d3742`, S15) |
 
 ### 확인할 시험 (Quest 3, `not-tested`)
 
