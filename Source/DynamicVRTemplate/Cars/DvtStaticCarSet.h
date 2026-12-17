@@ -11,6 +11,17 @@ class UVRCalAlignmentComponent;
 class UVRCalAlignPointComponent;
 
 USTRUCT()
+struct FDvtStaticVariant
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category="Variants")
+    FText DisplayName;
+    UPROPERTY(EditAnywhere, Category="Variants", meta=(ToolTip="Part actors attached below this car's root."))
+    TArray<TObjectPtr<AActor>> Parts;
+};
+
+USTRUCT()
 struct FDvtStaticCar
 {
     GENERATED_BODY()
@@ -19,6 +30,8 @@ struct FDvtStaticCar
     TObjectPtr<AActor> Root;
     UPROPERTY(EditAnywhere, Category="Cars")
     FText DisplayName;
+    UPROPERTY(EditAnywhere, Category="Cars")
+    TArray<FDvtStaticVariant> Variants;
 };
 
 UCLASS()
@@ -39,6 +52,16 @@ public:
     virtual FText GetCarNameAt(int32 Index) const override;
     virtual FDvtCommandDecision CanSelectCar(int32 Index) const override { return Selection.CanSelectCar(Index); }
     virtual FDvtCommandDecision CanStepCar() const override;
+
+    virtual void SelectVariant(int32 Index) override;
+    virtual void NextVariant() override;
+    virtual void PreviousVariant() override;
+    virtual int32 GetVariantCount() const override { return Selection.VariantCount(); }
+    virtual int32 GetVariantIndex() const override { return Selection.VariantIndex; }
+    virtual FText GetVariantName() const override { return GetVariantNameAt(GetVariantIndex()); }
+    virtual FText GetVariantNameAt(int32 Index) const override;
+    virtual FDvtCommandDecision CanSelectVariant(int32 Index) const override { return Selection.CanSelectVariant(Index); }
+    virtual FDvtCommandDecision CanStepVariant() const override;
 
     UPROPERTY(EditInstanceOnly, Category="Cars")
     TArray<FDvtStaticCar> Cars;
@@ -62,13 +85,16 @@ public:
 
 private:
     void InitializeCars();
+    static TMap<AActor*, int32> InitializeVariants(FDvtStaticCar& Car);
     void ApplyVisibility();
     void StepCar(int32 Direction);
+    void StepVariant(int32 Direction);
 
     struct FActorVisibility
     {
         TWeakObjectPtr<AActor> Actor;
         bool bInitiallyHidden;
+        int32 VariantIndex;
     };
     TArray<TArray<FActorVisibility>> CarActors;
     DvtSelection::FSelection Selection;

@@ -13,8 +13,11 @@
 #include "Engine/DirectionalLight.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "EnhancedInputComponent.h"
+#include "InputAction.h"
 #include "Layout/Children.h"
 #include "VRCalAlignmentComponent.h"
+#include "Widgets/Input/SButton.h"
 #include "Widgets/Text/STextBlock.h"
 
 namespace
@@ -72,6 +75,18 @@ namespace
             if (HasVisibleText(*Children->GetChildAt(Index), Text)) { return true; }
         }
         return false;
+    }
+
+    SButton* FindVisibleButton(SWidget& Widget, const FString& Text)
+    {
+        if (!Widget.GetVisibility().IsVisible()) { return nullptr; }
+        if (Widget.GetType() == TEXT("SButton") && HasVisibleText(Widget, Text)) { return static_cast<SButton*>(&Widget); }
+        FChildren* Children = Widget.GetChildren();
+        for (int32 Index = 0; Index < Children->Num(); ++Index)
+        {
+            if (auto* Button = FindVisibleButton(*Children->GetChildAt(Index), Text)) { return Button; }
+        }
+        return nullptr;
     }
 }
 
@@ -192,8 +207,10 @@ bool FDvtStaticOperator::RunTest(const FString&)
     TestEqual(TEXT("Alignment read from static set"), Status.Alignment, FString(TEXT("Applied")));
     const auto Panel = SNew(SDvtOperatorPanel).Subsystem(F.World->GetSubsystem<UDvtOperatorSubsystem>());
     Panel->SlatePrepass(1.f);
-    TestTrue(TEXT("Header shows car only"), HasVisibleText(*Panel, TEXT("Sample A (1/2)")) && Status.Variant.IsEmpty());
-    TestFalse(TEXT("Variant section collapsed"), HasVisibleText(*Panel, TEXT("Variant")));
+    TestTrue(TEXT("Header shows car"), HasVisibleText(*Panel, TEXT("Sample A (1/2)")));
+    TestEqual(TEXT("Header reports an empty variant list"), Status.Variant, FString(TEXT("No variants")));
+    TestTrue(TEXT("Variant section visible"), HasVisibleText(*Panel, TEXT("Variant")));
+    TestTrue(TEXT("No variants shown"), HasVisibleText(*Panel, TEXT("No variants")));
     TestFalse(TEXT("Vehicle section collapsed"), HasVisibleText(*Panel, TEXT("Vehicle")));
     TestTrue(TEXT("Car section visible"), HasVisibleText(*Panel, TEXT("Car")));
     TestTrue(TEXT("Car buttons available"), Evaluate(Controller, {ECommand::SelectCar, 1}).bAccepted);
@@ -224,9 +241,163 @@ bool FDvtStaticSpectator::RunTest(const FString&)
     Set->SelectCar(1);
     Panel = DvtSpectator::ReadPanel(*Set);
     TestEqual(TEXT("Empty car name falls back to index"), Panel.Car.ToString(), FString(TEXT("Car 2")));
-    TestFalse(TEXT("No variant group"), Panel.bShowVariant);
+    TestFalse(TEXT("Car with zero variants has no variant group"), Panel.bShowVariant);
     F.World->SpawnActor<ADvtVehicle>();
     TestNull(TEXT("Two sources block spectator"), DvtSpectator::FindSource(F.World));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtStaticVariantVisibility, "DynamicVRTemplate.S14.E1E2E4E6.Visibility", StaticViewTestFlags)
+bool FDvtStaticVariantVisibility::RunTest(const FString&)
+{
+    FStaticViewWorld F;
+    auto* Set = F.CarSet();
+    auto* First = F.Actor();
+    auto* Common = F.Actor(First);
+    auto* Part0 = F.Actor(First);
+    auto* Child0 = F.Actor(Part0);
+    auto* Part1 = F.Actor(First);
+    auto* Child1 = F.Actor(Part1);
+    auto* Second = F.Actor();
+    auto* SecondPart = F.Actor(Second);
+    Set->Cars = {{First, {}, {{{}, {Part0}}, {{}, {Part1}}}}, {Second, {}, {}}};
+    Child1->SetActorHiddenInGame(true);
+    Part1->SetActorEnableCollision(false);
+    const TArray<AActor*> Actors{First, Common, Part0, Child0, Part1, Child1, Second, SecondPart};
+    TArray<FTransform> Transforms;
+    TArray<AActor*> Parents;
+    for (const AActor* Actor : Actors)
+    {
+        Transforms.Add(Actor->GetActorTransform());
+        Parents.Add(Actor->GetAttachParentActor());
+    }
+    Set->DispatchBeginPlay();
+    TestEqual(TEXT("First variant selected"), Set->GetVariantIndex(), 0);
+    for (int32 Index = 0; Index < Actors.Num(); ++Index)
+    {
+        TestEqual(TEXT("Only first car and first variant start visible"), Actors[Index]->IsHidden(), Index >= 4);
+    }
+    Set->SelectVariant(1);
+    TestTrue(TEXT("First variant subtree hidden"), Part0->IsHidden() && Child0->IsHidden());
+    TestTrue(TEXT("Selected part and common actors visible"), !Part1->IsHidden() && !Common->IsHidden() && !First->IsHidden());
+    TestTrue(TEXT("Selected variant retains authored hidden child"), Child1->IsHidden());
+    Set->NextVariant();
+    TestEqual(TEXT("Relative variant command waits for cooldown"), Set->GetVariantIndex(), 1);
+    TestTrue(TEXT("Variant cooldown leaves car command available"), Set->CanStepCar().bAccepted);
+    Set->SwitchCooldownSeconds = 0;
+    Set->NextVariant();
+    TestEqual(TEXT("Next variant wraps from last to first"), Set->GetVariantIndex(), 0);
+    Set->SelectCar(1);
+    TestTrue(TEXT("Second car hierarchy visible"), !Second->IsHidden() && !SecondPart->IsHidden());
+    TestTrue(TEXT("First car and its variants hidden"), First->IsHidden() && Part0->IsHidden() && Part1->IsHidden());
+    TestEqual(TEXT("No variants decision"), Set->CanStepVariant().Reason, FString(TEXT("No variants")));
+    TestEqual(TEXT("No variants selection decision"), Set->CanSelectVariant(0).Reason, FString(TEXT("No variants")));
+    Set->SelectVariant(0);
+    Set->NextVariant();
+    TestEqual(TEXT("No variant selected on second car"), Set->GetVariantIndex(), INDEX_NONE);
+    for (int32 Index = 0; Index < Actors.Num(); ++Index)
+    {
+        TestTrue(TEXT("World transform retained"), Actors[Index]->GetActorTransform().Equals(Transforms[Index]));
+        TestEqual(TEXT("Attachment retained"), Actors[Index]->GetAttachParentActor(), Parents[Index]);
+    }
+    TestFalse(TEXT("Part collision retained"), Part1->GetActorEnableCollision());
+    Set->Destroy();
+    for (const AActor* Actor : Actors)
+    {
+        TestEqual(TEXT("EndPlay restores authored visibility"), Actor->IsHidden(), Actor == Child1);
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtStaticVariantRetention, "DynamicVRTemplate.S14.E3.RememberVariant", StaticViewTestFlags)
+bool FDvtStaticVariantRetention::RunTest(const FString&)
+{
+    FStaticViewWorld F;
+    auto* Set = F.CarSet();
+    Set->Cars = {{F.Actor(), {}, {}}, {F.Actor(), {}, {}}};
+    Set->Cars[0].Variants.SetNum(3);
+    Set->Cars[1].Variants.SetNum(2);
+    Set->DispatchBeginPlay();
+    Set->SelectVariant(2);
+    TestEqual(TEXT("Third variant selected"), Set->GetVariantIndex(), 2);
+    Set->SelectCar(1);
+    TestEqual(TEXT("Clamp to the last variant in a shorter list"), Set->GetVariantIndex(), 1);
+    Set->SelectCar(0);
+    TestEqual(TEXT("Restore requested index on the first car"), Set->GetVariantIndex(), 2);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtStaticVariantCleanup, "DynamicVRTemplate.S14.E5.CleanParts", StaticViewTestFlags)
+bool FDvtStaticVariantCleanup::RunTest(const FString&)
+{
+    FStaticViewWorld F;
+    auto* Set = F.CarSet();
+    auto* Root = F.Actor();
+    auto* Part = F.Actor(Root);
+    auto* Child = F.Actor(Part);
+    auto* OtherRoot = F.Actor();
+    auto* OtherPart = F.Actor(OtherRoot);
+    Set->Cars = {{Root, {}, {{{}, {nullptr, OtherPart, Root, Child}}, {{}, {Part, Part}}, {{}, {Part}}}}, {OtherRoot, {}, {}}};
+    AddExpectedError(TEXT("Removed 6 invalid variant part entries from car"), EAutomationExpectedErrorFlags::Contains, 1);
+    Set->DispatchBeginPlay();
+    TestEqual(TEXT("Empty variants still count"), Set->GetVariantCount(), 3);
+    TestTrue(TEXT("Foreign, root, null and nested parts removed"), Set->Cars[0].Variants[0].Parts.IsEmpty());
+    const auto& Parts = Set->Cars[0].Variants[1].Parts;
+    TestTrue(TEXT("First occurrence survives"), Parts.Num() == 1 && Parts[0] == Part);
+    TestTrue(TEXT("Duplicate in another variant removed"), Set->Cars[0].Variants[2].Parts.IsEmpty());
+    TestTrue(TEXT("Nested part follows its parent variant"), Part->IsHidden() && Child->IsHidden());
+    Set->SelectVariant(1);
+    TestTrue(TEXT("Cleaned subtree becomes visible together"), !Part->IsHidden() && !Child->IsHidden());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDvtStaticVariantSurfaces, "DynamicVRTemplate.S14.E7.ControllerOperatorSpectator", StaticViewTestFlags)
+bool FDvtStaticVariantSurfaces::RunTest(const FString&)
+{
+    using namespace DvtOperator;
+    FStaticViewWorld F;
+    auto* Set = F.CarSet();
+    Set->SwitchCooldownSeconds = 0;
+    Set->Cars = {{F.Actor(), {}, {{FText::FromString(TEXT("Named part")), {}}, {}}}, {F.Actor(), {}, {}}};
+    Set->DispatchBeginPlay();
+    auto* Controller = F.World->SpawnActor<ADvtPlayerController>();
+    Controller->DispatchBeginPlay();
+    Controller->NextVariantAction = NewObject<UInputAction>(Controller);
+    auto* Inputs = NewObject<UEnhancedInputComponent>(Controller);
+    Controller->InputComponent = Inputs;
+    Controller->SetupInputComponent();
+    const auto Panel = SNew(SDvtOperatorPanel).Subsystem(F.World->GetSubsystem<UDvtOperatorSubsystem>());
+    Panel->SlatePrepass(1.f);
+    TestTrue(TEXT("Variant header shown"), HasVisibleText(*Panel, TEXT("Named part (1/2)")));
+    TestTrue(TEXT("Variant section visible"), HasVisibleText(*Panel, TEXT("Variant")));
+    TestFalse(TEXT("Vehicle section hidden"), HasVisibleText(*Panel, TEXT("Vehicle")));
+    TestTrue(TEXT("Static Next is available"), Evaluate(Controller, {ECommand::NextVariant}).bAccepted);
+    const auto Named = DvtSpectator::ReadPanel(*Set);
+    TestTrue(TEXT("Spectator shows static variant name"), Named.bShowVariant && Named.Variant.ToString() == TEXT("Named part"));
+    int32 Bindings = 0;
+    for (const auto& Binding : Inputs->GetActionEventBindings())
+    {
+        if (Binding->GetAction() == Controller->NextVariantAction && Binding->GetTriggerEvent() == ETriggerEvent::Started)
+        {
+            Binding->Execute(FInputActionInstance(Controller->NextVariantAction));
+            ++Bindings;
+        }
+    }
+    TestEqual(TEXT("Next variant input binding"), Bindings, 1);
+    TestEqual(TEXT("Next variant input reaches static set"), Set->GetVariantIndex(), 1);
+    TestEqual(TEXT("Empty name falls back in the operator header"), ReadStatus(Controller).Variant, FString(TEXT("Variant 2 (2/2)")));
+    TestEqual(TEXT("Empty name falls back on spectator screen"), DvtSpectator::ReadPanel(*Set).Variant.ToString(), FString(TEXT("Variant 2")));
+    auto* Button = FindVisibleButton(*Panel, TEXT("Named part"));
+    if (!TestNotNull(TEXT("Named variant list button"), Button)) { return false; }
+    TestTrue(TEXT("Static variant selection is available"), Evaluate(Controller, {ECommand::SelectVariant, 0}).bAccepted);
+    Button->SimulateClick();
+    TestEqual(TEXT("Operator list selects variant through controller"), Set->GetVariantIndex(), 0);
+    Controller->PreviousVariant();
+    TestEqual(TEXT("Previous variant reaches static set and wraps"), Set->GetVariantIndex(), 1);
+    Controller->SelectCar(1);
+    TestEqual(TEXT("Variant-free car disables stepping"), Evaluate(Controller, {ECommand::NextVariant}).Reason, FString(TEXT("No variants")));
+    TestEqual(TEXT("Variant-free car header"), ReadStatus(Controller).Variant, FString(TEXT("No variants")));
+    TestFalse(TEXT("Variant-free car hides spectator variant"), DvtSpectator::ReadPanel(*Set).bShowVariant);
     return true;
 }
 #endif

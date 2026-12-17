@@ -202,10 +202,10 @@ void ADvtPlayerController::BrakeCompleted(const FInputActionValue&) { Brake(FInp
 
 void ADvtPlayerController::PreviousCar() { if (auto* Selection = GetCarSelection()) { Selection->PreviousCar(); } }
 void ADvtPlayerController::SelectCar(int32 Index) { if (auto* Selection = GetCarSelection()) { Selection->SelectCar(Index); } }
-void ADvtPlayerController::SelectVariant(int32 Index) { if (IsValid(Vehicle)) { Vehicle->SelectVariant(Index); } }
+void ADvtPlayerController::SelectVariant(int32 Index) { if (auto* Selection = GetCarSelection()) { Selection->SelectVariant(Index); } }
 void ADvtPlayerController::NextCar() { if (auto* Selection = GetCarSelection()) { Selection->NextCar(); } }
-void ADvtPlayerController::PreviousVariant() { if (IsValid(Vehicle)) { Vehicle->PreviousVariant(); } }
-void ADvtPlayerController::NextVariant() { if (IsValid(Vehicle)) { Vehicle->NextVariant(); } }
+void ADvtPlayerController::PreviousVariant() { if (auto* Selection = GetCarSelection()) { Selection->PreviousVariant(); } }
+void ADvtPlayerController::NextVariant() { if (auto* Selection = GetCarSelection()) { Selection->NextVariant(); } }
 void ADvtPlayerController::Park() { if (IsValid(Vehicle)) { Vehicle->SetParked(true); } }
 void ADvtPlayerController::Drive() { if (IsValid(Vehicle)) { Vehicle->SetParked(false); } }
 
