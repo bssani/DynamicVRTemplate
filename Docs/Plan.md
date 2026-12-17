@@ -82,9 +82,10 @@
 | **S12** | 정적 보기 레벨 — [명세](Specs/S12-static-view.md) | D-15: `ADvtStaticCarSet`, 차 고르기 인터페이스(차량·차 세트 공용), 진행자 창·관전 화면 정적 모드, `BP_DvtVRPawn`(손 mesh), `L_StaticView` | 자동화 시험: 보이기 바꾸기·원래 숨김·목록 정리·위치 그대로·모드 고르기·창·관전·해. Quest (T-10) |
 | **S13** | 주행·정적 나누기 — [명세](Specs/S13-split-dynamic-static.md) | D-16: 정렬 component 하위 클래스(모드별 저장 폴더), 맵 폴더·이름, `L_StaticCalibrate`, `BP_DvtStaticCarSet`, 옛 파일 경고 | 자동화 시험: 모드·경로·저장 나뉨·옛 파일 경고·정적 BP 점. Quest (T-04·T-10) |
 | **S14** | 정적 보기 variant — [명세](Specs/S14-static-variants.md) | D-17: 차 세트 `Variants`(부품 Actor), 인터페이스에 variant, controller·진행자 창·관전 화면 정적 variant | 자동화 시험: 보이기·바꾸기·번호 유지·원래 숨김·목록 정리·위치 그대로·창·관전. Quest (T-10) |
+| **S15** | 리뷰 후속 — [명세](Specs/S15-review-followups.md) | S14 R1-1 부품 정리 경고를 항목마다(이유 포함), S13 R1-1 README 한 줄. 동작은 그대로 | 자동화 시험: 이유별 경고 개수. Quest 없음 |
 | **S7** | 회사 환경 통합 | CAD 차체·variant(`Content/CAD/`), 회사 맵(`Content/Local/`), 실제 차 세트 | Quest 전체 흐름 (T-07) |
 
-순서: S1 → S2 → S3 → S4 → S5 → S6 → S8 → S9 → S10 → S11 → S12 → S13 → S14 → S7. S3은 S2 뒤(차마다 휠 반지름·손 자리를 S2 컴포넌트에 넣는다). S4는 VRCalibrationKit `main@e915647`(PR #2 머지, 기기 시험 끝, 2026-11-24)를 가져온다.
+순서: S1 → S2 → S3 → S4 → S5 → S6 → S8 → S9 → S10 → S11 → S12 → S13 → S14 → S15 → S7. S3은 S2 뒤(차마다 휠 반지름·손 자리를 S2 컴포넌트에 넣는다). S4는 VRCalibrationKit `main@e915647`(PR #2 머지, 기기 시험 끝, 2026-11-24)를 가져온다.
 
 ## 7. 시험 (Quest 3, 상태는 전부 `not-tested`)
 
@@ -128,3 +129,4 @@
 - 2026-12-10 — 정적 보기 레벨 추가(사용자): Datasmith 차를 월드에 둔 채 보이기만 바꿈, 주행·variant·상호작용 없음, 손은 보이고 mesh는 BP Pawn에서 바꿈, 진행자 창·관전 화면은 차 이름만, 해 조절 있음. D-15, §4·§5, S12 명세, T-10.
 - 2026-12-17 — 주행·정적 나누기(사용자): 정렬 레벨·`Alignment.json`을 모드마다 따로, 맵 폴더 `Dynamic/`·`Static/`(`L_DriveTest` → `L_DynamicDrive`, `L_Calibrate` → `L_DynamicCalibrate`, 새 `L_StaticCalibrate`), 차 세트 BP. D-16, D-01·D-06·D-15·§4·T-04·T-10, S13 명세. 지난 명세·리뷰의 옛 맵 이름은 그대로 둠.
 - 2026-12-17 — 정적 보기 variant(사용자): 정적에서도 주행처럼 부품을 바꿈. D-17, D-15·§4·§5·T-10, S14 명세. D-15의 "variant 없음"을 지움.
+- 2026-12-17 — S15 명세(사용자: S13·S14 리뷰 제안 2건을 넘김). 동작 바뀌지 않음.
