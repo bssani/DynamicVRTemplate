@@ -3,7 +3,7 @@
 Seated VR driving on a physical seating buck (Unreal Engine 5.8.4, Meta Quest 3 over Link, hand tracking, Chaos Vehicles).
 The driver sits in a physical buck with a steering wheel and pedals and drives a virtual car. Car body designs and variants can be switched at runtime. A spectator view goes to the PC monitor and an operator window controls the session; nothing is shown as text inside the headset.
 
-Status: S5 spectator screen. Device testing remains not-tested. See [Docs/Plan.md](Docs/Plan.md) (Korean).
+Status: S13 separate driving and static alignment. Quest 3 validation for T-04 and T-10 remains `not-tested`. See [Docs/Plan.md](Docs/Plan.md) (Korean).
 
 ## Setup
 
@@ -18,7 +18,7 @@ Vehicle CAD is never committed: imported CAD lives under `Content/CAD/`, site-on
 
 ## Wheel and pedals
 
-Open `L_DriveTest`. The player possesses the camera-only VR Pawn; the separate sample vehicle receives driving input through the PlayerController. Keyboard controls for development: A/D steer, W throttle, S brake (reverse at rest), Backspace reset. Reset fades out, moves to the nearest reset point, clears velocity, then fades in without recentering.
+Open `Content/Samples/Maps/Dynamic/L_DynamicDrive`. The player possesses the camera-only VR Pawn; the separate sample vehicle receives driving input through the PlayerController. Keyboard controls for development: A/D steer, W throttle, S brake (reverse at rest), Backspace reset. Reset fades out, moves to the nearest reset point, clears velocity, then fades in without recentering.
 
 On the buck PC, enable the simracing device and configure **Project Settings → Raw Input**: add its hexadecimal VID/PID, then assign each physical axis a `Key`, `bInverted`, and `Offset`. Device IDs are site-specific and are not included in this repository.
 
@@ -42,7 +42,7 @@ During Play, PageUp / PageDown select the previous / next car; [ / ] select the 
 
 ## Static view
 
-Open `Content/Samples/Maps/L_StaticView` for a sample with two overlapping car hierarchies. To set up a level, use `BP_DvtGameMode` and place one `ADvtStaticCarSet`. Position the set at the vehicle origin in the shared SgRP frame, with the same orientation and unit scale. Match the `AlignPoint1`–`AlignPoint4` and `DriverOrigin` local transforms and `Alignment.FloorLocalZCm` to `BP_SampleVehicle` to reuse alignment saved in `L_Calibrate`.
+Open `Content/Samples/Maps/Static/L_StaticView` for a sample with two overlapping car hierarchies. To set up a viewing level, use `BP_DvtGameMode` and place one `BP_DvtStaticCarSet` from `Content/Samples/Blueprints`. Choose its position and orientation to suit the cars already placed in the level, and keep its scale at **(1,1,1)**. In the Blueprint, set `AlignPoint1`–`AlignPoint4` to the measured buck marker centers and `Alignment.FloorLocalZCm` to the floor height in the set's local coordinates. Set `DriverOrigin` as the fallback Pawn origin. Place the same Blueprint at the same transform in `L_StaticCalibrate` with an empty `Cars` list, then calibrate there. For a site setup, keep your calibration level copy in `Content/Local/`.
 
 In the set's `Cars` list, pick each imported Datasmith car's root Actor and set its `DisplayName`. Give each entry its own root, with its parts attached below it. Keep all car roots separate from one another in the attachment tree. The sample uses ordinary level Actors. During Play, PageUp / PageDown or the operator window select the visible car. The observer panel shows its name. The operator window also offers alignment reapplication, hand status, and sun control. Use a Movable directional light with **Atmosphere Sun Light** enabled for the sun controls. Quest 3 validation is T-10, `not-tested`.
 
@@ -55,13 +55,22 @@ In the set's `Cars` list, pick each imported Datasmith car's root Actor and set 
 
 ## Buck alignment
 
-`Plugins/VRCalibrationKit` is copied unchanged from [VRCalibrationKit commit e915647](https://github.com/bssani/VRCalibrationKit/tree/e915647/Plugins/VRCalibrationKit). Print marker PDFs from that repository's `Docs/Markers/` at **100% scale, 60 mm**. Attach markers to fixed parts of the seating buck. Default marker IDs are 1–4, matching `AlignPoint1`–`AlignPoint4` on the vehicle, in `Order` 1–4.
+`Plugins/VRCalibrationKit` is copied unchanged from [VRCalibrationKit commit e915647](https://github.com/bssani/VRCalibrationKit/tree/e915647/Plugins/VRCalibrationKit). Print marker PDFs from that repository's `Docs/Markers/` at **100% scale, 60 mm**. Attach markers to fixed parts of the seating buck. Default marker IDs are 1–4, matching `AlignPoint1`–`AlignPoint4` on the vehicle or static car set, in `Order` 1–4.
 
 In `BP_SampleVehicle`, replace the four placeholder point positions with the measured buck marker centers relative to the shared vehicle/SgRP coordinate frame (+X forward, +Y right, +Z up, cm). The placeholders span a 40 × 40 cm square; real points must span at least 20 cm. Set `Alignment.FloorLocalZCm` to the real floor height in that same local frame. Keep the vehicle root scale **(1,1,1)** in the Blueprint and every level instance. A scaled root silently prevents alignment and sets `NeedsCheck`; check the component's `Reason`. All car designs share these points and alignment.
 
-Open `Content/Samples/Maps/L_Calibrate` and Play. This level uses the engine PlayerController without driving bindings, so S saves calibration rather than braking. Use **M → G → S**: measure all four markers, preview their fit, then save. H undoes the preview. Read progress and `Max XY` in the PC Output Log (`LogVRCalMarker`). Headset messages are disabled; only the four alignment point numbers 1–4 may appear between G and H in this calibration level. The driving level has no calibrator or point numbers.
+Choose the calibration level for the mode you plan to use.
 
-Open `L_DriveTest` to drive with the saved alignment. **F9** requests reapplication; a request during anchor discovery is deferred with one log line. Without saved alignment, the Pawn stays attached to `DriverOrigin`. Reapply and vehicle Reset never recenter. Saved values live under `Saved/Calibration/` and are not committed.
+| Mode | Calibration level | Alignment file |
+|---|---|---|
+| Driving | `Content/Samples/Maps/Dynamic/L_DynamicCalibrate` | `Saved/Calibration/Dynamic/Alignment.json` |
+| Static view | `Content/Samples/Maps/Static/L_StaticCalibrate` | `Saved/Calibration/Static/Alignment.json` |
+
+Both calibration levels use the engine PlayerController. Press **M → G → S** to measure all four markers, preview their fit, and save. H undoes the preview. Read progress and `Max XY` in the PC Output Log (`LogVRCalMarker`). The four alignment point numbers 1–4 may appear between G and H in these calibration levels.
+
+`L_DynamicDrive` and `L_StaticView` load the file for their own mode. **F9** requests reapplication. A request during anchor discovery is deferred with one log line. Without saved alignment, the Pawn stays attached to `DriverOrigin`. Reapply and vehicle Reset preserve the tracking origin.
+
+If you have a legacy `Saved/Calibration/Alignment.json` measured for driving, move it to `Saved/Calibration/Dynamic/Alignment.json` or recalibrate in `L_DynamicCalibrate`. Calibrate static viewing in `L_StaticCalibrate`. The project logs the legacy path when it finds that file and the mode has no saved alignment or buck profiles.
 
 Anchors are off by default. On each buck PC, enable them in the ignored `Config/UserEngine.ini`:
 
@@ -70,20 +79,20 @@ Anchors are off by default. On each buck PC, enable them in the ignored `Config/
 VRCal.AnchorAlignment=1
 ```
 
-Enable Spatial Data in Link and look toward the calibrated area on Play. Wait for `Alignment Applied` (anchor restore usually takes a few seconds). To check restoration after a Link reconnect or editor restart, open `L_Calibrate`, wait for restore, then press **M only**, without G or S. The log `Marker fit vs pawn (Applied) | dX … | dY …` must say `Applied` and both absolute dX and dY must be within **2 cm**. `NoSavedValue` or `NeedsCheck` does not pass. If outside the limit, recalibrate and record the result. Reboot and next-day restoration still need device testing.
+Enable Spatial Data in Link and look toward the calibrated area on Play. To check restoration after a Link reconnect or editor restart, open the calibration level for that mode, wait for `Alignment Applied`, then press **M only**. The log `Marker fit vs pawn (Applied) | dX … | dY …` must say `Applied` and both absolute dX and dY must be within **2 cm**. If either condition fails, recalibrate and record the result. Check driving and static viewing separately. Reboot and next-day restoration still need device testing.
 
-| Event | Action |
+| Event | Action in that mode's calibration level |
 |---|---|
 | Play restart, Link reconnect, headset sleep | Let the anchor restore; use the M-only check if uncertain. |
-| Boundary (guardian) redrawn | Recalibrate in `L_Calibrate`: M → S. |
-| Buck or markers moved | Recalibrate: M → S. |
+| Boundary (guardian) redrawn | Recalibrate with M → S. |
+| Buck or markers moved | Recalibrate with M → S. |
 | `anchor not found` | Check Link Spatial Data, look toward the calibrated area, restart Play. Recalibrate if it persists. |
 
 With anchors disabled, saved values are valid only while the Stage origin stays unchanged; a Link reconnect can invalidate them. Remove `Config/UserEngine.ini` before automated tests because it overrides test defaults. Quest 3 + buck validation is T-04 and remains `not-tested`.
 
 ## Spectator screen
 
-With Quest 3 + Link active in `L_DriveTest`, the PC game window shows the participant's eye view at 4:3 on the left and the current car and variant names in an opaque panel on the right. The panel goes only to the PC spectator screen; it never appears inside the headset. It starts only when exactly one vehicle has a selected car. `L_Calibrate` keeps the engine's default spectator view. Without an active headset, the subsystem stays silent and stops trying after 30 s.
+With Quest 3 + Link active in `L_DynamicDrive`, the PC game window shows the participant's eye view at 4:3 on the left and the current car and variant names in an opaque panel on the right. The panel goes only to the PC spectator screen; it never appears inside the headset. It starts only when exactly one vehicle has a selected car. Both calibration levels use the engine's default spectator view. Without an active headset, the subsystem stays silent and stops trying after 30 s.
 
 Set names in `ADvtCarBody::DisplayName` and `UDvtVariantComponent::DisplayName`. Empty names use `Car k` or `Variant k` (one-based). Cars without variants hide the entire variant group. Keep names short: **24 characters or fewer recommended**. Names wrap within the panel and use an ellipsis beyond three lines. Keyboard car and variant switches refresh the panel within 0.1 s at the default redraw rate.
 
@@ -105,7 +114,7 @@ In Windows Display settings, extend the desktop to the spectator monitor, then m
 
 ## Operator window
 
-Play a driving level such as `L_DriveTest` to open the separate **DynamicVRTemplate Operator** PC window. It shows the current car and variant, alignment state and reason, anchor discovery, and each hand's tracking state (`Tracked`, `Not tracked`, or `Hand tracking off`). The calibration level does not open this window. It never draws text inside the headset.
+Play a driving level such as `L_DynamicDrive` to open the separate **DynamicVRTemplate Operator** PC window. It shows the current car and variant, alignment state and reason, anchor discovery, and each hand's tracking state (`Tracked`, `Not tracked`, or `Hand tracking off`). The window opens for driving and static viewing and stays on the PC.
 
 The editor Play toolbar's **Operator** button brings the window forward, restores it after minimizing, or reopens it after Alt+F4. Stop Play to close it. Its position and client size are remembered for the next Play in the same editor session. Resize the window and scroll to reach all panels.
 

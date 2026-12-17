@@ -7,7 +7,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
-#include "VRCalAlignmentComponent.h"
+#include "Calibration/DvtAlignmentComponent.h"
 #include "VRCalAlignPointComponent.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDvtSelection, Log, All);
@@ -17,7 +17,7 @@ ADvtVehicle::ADvtVehicle()
     AutoPossessPlayer = EAutoReceiveInput::Disabled;
     AutoPossessAI = EAutoPossessAI::Disabled;
     GetVehicleMovementComponent()->SetRequiresControllerForInputs(false);
-    Alignment = CreateDefaultSubobject<UVRCalAlignmentComponent>(TEXT("Alignment"));
+    Alignment = CreateDefaultSubobject<UDvtAlignmentComponent>(TEXT("Alignment"));
     AlignPoint1 = CreateDefaultSubobject<UVRCalAlignPointComponent>(TEXT("AlignPoint1"));
     AlignPoint2 = CreateDefaultSubobject<UVRCalAlignPointComponent>(TEXT("AlignPoint2"));
     AlignPoint3 = CreateDefaultSubobject<UVRCalAlignPointComponent>(TEXT("AlignPoint3"));

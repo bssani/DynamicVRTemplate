@@ -1,7 +1,7 @@
 #include "Cars/DvtStaticCarSet.h"
 #include "Components/SceneComponent.h"
 #include "Engine/World.h"
-#include "VRCalAlignmentComponent.h"
+#include "Calibration/DvtAlignmentComponent.h"
 #include "VRCalAlignPointComponent.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDvtStaticCarSet, Log, All);
@@ -9,7 +9,9 @@ DEFINE_LOG_CATEGORY_STATIC(LogDvtStaticCarSet, Log, All);
 ADvtStaticCarSet::ADvtStaticCarSet()
 {
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
-    Alignment = CreateDefaultSubobject<UVRCalAlignmentComponent>(TEXT("Alignment"));
+    auto* StaticAlignment = CreateDefaultSubobject<UDvtAlignmentComponent>(TEXT("Alignment"));
+    StaticAlignment->Mode = EDvtAlignmentMode::Static;
+    Alignment = StaticAlignment;
     AlignPoint1 = CreateDefaultSubobject<UVRCalAlignPointComponent>(TEXT("AlignPoint1"));
     AlignPoint2 = CreateDefaultSubobject<UVRCalAlignPointComponent>(TEXT("AlignPoint2"));
     AlignPoint3 = CreateDefaultSubobject<UVRCalAlignPointComponent>(TEXT("AlignPoint3"));
