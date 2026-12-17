@@ -118,7 +118,7 @@ In Windows Display settings, extend the desktop to the spectator monitor, then m
 
 ## Operator window
 
-Play a driving level such as `L_DynamicDrive` to open the separate **DynamicVRTemplate Operator** PC window. It shows the current car and variant, alignment state and reason, anchor discovery, and each hand's tracking state (`Tracked`, `Not tracked`, or `Hand tracking off`). The window opens for driving and static viewing and stays on the PC.
+Play a driving level such as `L_DynamicDrive` to open the separate **DynamicVRTemplate Operator** PC window. It shows the current car and variant, alignment state and reason, anchor discovery, and each hand's tracking state (`Tracked`, `Not tracked`, or `Hand tracking off`). The window opens for driving and static viewing and stays on the PC. Neither calibration level opens this window.
 
 The editor Play toolbar's **Operator** button brings the window forward, restores it after minimizing, or reopens it after Alt+F4. Stop Play to close it. Its position and client size are remembered for the next Play in the same editor session. Resize the window and scroll to reach all panels.
 

@@ -89,35 +89,46 @@ void ADvtStaticCarSet::InitializeCars()
 TMap<AActor*, int32> ADvtStaticCarSet::InitializeVariants(FDvtStaticCar& Car)
 {
     TMap<AActor*, int32> PartVariants;
-    int32 Removed = 0;
+    const auto LogSkipped = [&Car](const AActor* Part, int32 Index, const TCHAR* Reason)
+    {
+        const FString PartName = IsValid(Part) ? Part->GetName() : TEXT("None");
+        UE_LOG(LogDvtStaticCarSet, Warning, TEXT("Skipping variant part %s in car %s variant %d (%s): %s."),
+            *PartName, *Car.Root->GetName(), Index + 1, *Car.Variants[Index].DisplayName.ToString(), Reason);
+    };
     for (int32 Index = 0; Index < Car.Variants.Num(); ++Index)
     {
-        Removed += Car.Variants[Index].Parts.RemoveAll([&](const TObjectPtr<AActor>& Part)
+        Car.Variants[Index].Parts.RemoveAll([&](const TObjectPtr<AActor>& Part)
         {
-            if (!IsValid(Part) || Part == Car.Root || !Part->IsAttachedTo(Car.Root) || PartVariants.Contains(Part.Get())) { return true; }
+            const TCHAR* Reason = nullptr;
+            if (!IsValid(Part)) { Reason = TEXT("null"); }
+            else if (Part == Car.Root) { Reason = TEXT("car root"); }
+            else if (!Part->IsAttachedTo(Car.Root)) { Reason = TEXT("not under car root"); }
+            else if (PartVariants.Contains(Part.Get())) { Reason = TEXT("duplicate"); }
+            if (Reason)
+            {
+                LogSkipped(Part.Get(), Index, Reason);
+                return true;
+            }
             PartVariants.Add(Part.Get(), Index);
             return false;
         });
     }
     // Keep each listed subtree's outermost root, regardless of variant order (S14 D3).
-    for (FDvtStaticVariant& Variant : Car.Variants)
+    for (int32 Index = 0; Index < Car.Variants.Num(); ++Index)
     {
-        Removed += Variant.Parts.RemoveAll([&](const TObjectPtr<AActor>& Part)
+        Car.Variants[Index].Parts.RemoveAll([&](const TObjectPtr<AActor>& Part)
         {
             for (AActor* Parent = Part->GetAttachParentActor(); Parent && Parent != Car.Root; Parent = Parent->GetAttachParentActor())
             {
                 if (PartVariants.Contains(Parent))
                 {
+                    LogSkipped(Part.Get(), Index, TEXT("nested"));
                     PartVariants.Remove(Part.Get());
                     return true;
                 }
             }
             return false;
         });
-    }
-    if (Removed > 0)
-    {
-        UE_LOG(LogDvtStaticCarSet, Warning, TEXT("Removed %d invalid variant part entries from car %s."), Removed, *Car.Root->GetName());
     }
     return PartVariants;
 }

@@ -40,7 +40,7 @@
 
 | # | 내용 | 상태 |
 |---|---|---|
-| R1-1 | README "Operator window"에서 "The calibration level does not open this window."가 빠졌다. 지금도 사실이다(정렬 GameMode는 엔진 PlayerController). "Neither calibration level opens this window."로 다시 넣으면 좋다. 머지를 막지 않는다 | 열림 |
+| R1-1 | README "Operator window"에서 "The calibration level does not open this window."가 빠졌다. 지금도 사실이다(정렬 GameMode는 엔진 PlayerController). "Neither calibration level opens this window."로 다시 넣으면 좋다. 머지를 막지 않는다 | 반영함 (`10d3742`, S15) |
 | R1-2 | 명세 §7은 PIE `Reason`에 폴더 경로가 보이길 기대했다. 키트 실패 문구에는 경로가 없다(Codex 보고 ③). 실제 경로는 E2가 확인하므로 받아들인다. 명세 쪽 기대가 틀렸다 | 받아들임 |
 
 ### 확인할 시험 (Quest 3, `not-tested`)
