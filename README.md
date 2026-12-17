@@ -3,7 +3,7 @@
 Seated VR driving on a physical seating buck (Unreal Engine 5.8.4, Meta Quest 3 over Link, hand tracking, Chaos Vehicles).
 The driver sits in a physical buck with a steering wheel and pedals and drives a virtual car. Car body designs and variants can be switched at runtime. A spectator view goes to the PC monitor and an operator window controls the session; nothing is shown as text inside the headset.
 
-Status: S13 separate driving and static alignment. Quest 3 validation for T-04 and T-10 remains `not-tested`. See [Docs/Plan.md](Docs/Plan.md) (Korean).
+Status: S14 static-view car and part variants. Quest 3 validation for T-04 and T-10 remains `not-tested`. See [Docs/Plan.md](Docs/Plan.md) (Korean).
 
 ## Setup
 
@@ -44,7 +44,11 @@ During Play, PageUp / PageDown select the previous / next car; [ / ] select the 
 
 Open `Content/Samples/Maps/Static/L_StaticView` for a sample with two overlapping car hierarchies. To set up a viewing level, use `BP_DvtGameMode` and place one `BP_DvtStaticCarSet` from `Content/Samples/Blueprints`. Choose its position and orientation to suit the cars already placed in the level, and keep its scale at **(1,1,1)**. In the Blueprint, set `AlignPoint1`–`AlignPoint4` to the measured buck marker centers and `Alignment.FloorLocalZCm` to the floor height in the set's local coordinates. Set `DriverOrigin` as the fallback Pawn origin. Place the same Blueprint at the same transform in `L_StaticCalibrate` with an empty `Cars` list, then calibrate there. For a site setup, keep your calibration level copy in `Content/Local/`.
 
-In the set's `Cars` list, pick each imported Datasmith car's root Actor and set its `DisplayName`. Give each entry its own root, with its parts attached below it. Keep all car roots separate from one another in the attachment tree. The sample uses ordinary level Actors. During Play, PageUp / PageDown or the operator window select the visible car. The observer panel shows its name. The operator window also offers alignment reapplication, hand status, and sun control. Use a Movable directional light with **Atmosphere Sun Light** enabled for the sun controls. Quest 3 validation is T-10, `not-tested`.
+In the set's `Cars` list, pick each imported Datasmith car's root Actor and set its `DisplayName`. Give each entry its own root, with its parts attached below it. Keep all car roots separate in the attachment tree.
+
+Under each car's `Variants`, add a `DisplayName` and pick the level Actors in `Parts`. Pick part roots beneath that car's root. Their attached children follow them automatically. List each part once per car and leave nested parts out of the list. Variants appear in array order. An empty `Parts` list is valid for a choice such as `Base`, and a car can have zero variants. The sample's `Sample A` switches between `Standard Glass` and `Painted Cover`. `Sample B` has zero variants.
+
+During Play, use PageUp / PageDown or the operator window to select a car. Use `[` / `]` or the operator window's **Variant** section to select its parts. The selected variant index carries across cars, with shorter lists showing their last variant when needed. The spectator panel shows the car and the selected variant when available. The operator window also offers alignment reapplication, hand status, and sun control. Use a Movable directional light with **Atmosphere Sun Light** enabled for the sun controls. Quest 3 validation is T-10, `not-tested`.
 
 ## Hand mesh
 

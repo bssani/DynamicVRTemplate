@@ -64,19 +64,62 @@ void ADvtStaticCarSet::InitializeCars()
         return false;
     });
 
-    for (const FDvtStaticCar& Car : Cars)
+    TArray<int32> VariantCounts;
+    for (FDvtStaticCar& Car : Cars)
     {
+        const TMap<AActor*, int32> PartVariants = InitializeVariants(Car);
+        VariantCounts.Add(Car.Variants.Num());
         TArray<AActor*> Actors{Car.Root.Get()};
         Car.Root->GetAttachedActors(Actors, false, true);
         auto& Entries = CarActors.AddDefaulted_GetRef();
         for (AActor* Actor : Actors)
         {
-            if (IsValid(Actor)) { Entries.Add({Actor, Actor->IsHidden()}); }
+            if (!IsValid(Actor)) { continue; }
+            const int32* VariantIndex = nullptr;
+            for (AActor* Part = Actor; Part && Part != Car.Root && !VariantIndex; Part = Part->GetAttachParentActor())
+            {
+                VariantIndex = PartVariants.Find(Part);
+            }
+            Entries.Add({Actor, Actor->IsHidden(), VariantIndex ? *VariantIndex : INDEX_NONE});
         }
     }
-    TArray<int32> VariantCounts;
-    VariantCounts.Init(0, Cars.Num());
     Selection.Initialize(VariantCounts, InitialCar);
+}
+
+TMap<AActor*, int32> ADvtStaticCarSet::InitializeVariants(FDvtStaticCar& Car)
+{
+    TMap<AActor*, int32> PartVariants;
+    int32 Removed = 0;
+    for (int32 Index = 0; Index < Car.Variants.Num(); ++Index)
+    {
+        Removed += Car.Variants[Index].Parts.RemoveAll([&](const TObjectPtr<AActor>& Part)
+        {
+            if (!IsValid(Part) || Part == Car.Root || !Part->IsAttachedTo(Car.Root) || PartVariants.Contains(Part.Get())) { return true; }
+            PartVariants.Add(Part.Get(), Index);
+            return false;
+        });
+    }
+    // Keep each listed subtree's outermost root, regardless of variant order (S14 D3).
+    for (FDvtStaticVariant& Variant : Car.Variants)
+    {
+        Removed += Variant.Parts.RemoveAll([&](const TObjectPtr<AActor>& Part)
+        {
+            for (AActor* Parent = Part->GetAttachParentActor(); Parent && Parent != Car.Root; Parent = Parent->GetAttachParentActor())
+            {
+                if (PartVariants.Contains(Parent))
+                {
+                    PartVariants.Remove(Part.Get());
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+    if (Removed > 0)
+    {
+        UE_LOG(LogDvtStaticCarSet, Warning, TEXT("Removed %d invalid variant part entries from car %s."), Removed, *Car.Root->GetName());
+    }
+    return PartVariants;
 }
 
 void ADvtStaticCarSet::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -100,7 +143,8 @@ void ADvtStaticCarSet::ApplyVisibility()
         {
             if (AActor* Actor = Entry.Actor.Get())
             {
-                Actor->SetActorHiddenInGame(Index != GetCarIndex() || Entry.bInitiallyHidden);
+                const bool bInactiveVariant = Entry.VariantIndex != INDEX_NONE && Entry.VariantIndex != GetVariantIndex();
+                Actor->SetActorHiddenInGame(Index != GetCarIndex() || bInactiveVariant || Entry.bInitiallyHidden);
             }
         }
     }
@@ -128,3 +172,28 @@ void ADvtStaticCarSet::StepCar(int32 Direction)
 
 void ADvtStaticCarSet::NextCar() { StepCar(1); }
 void ADvtStaticCarSet::PreviousCar() { StepCar(-1); }
+
+FText ADvtStaticCarSet::GetVariantNameAt(int32 Index) const
+{
+    if (!Cars.IsValidIndex(GetCarIndex())) { return FText::GetEmpty(); }
+    const auto& Variants = Cars[GetCarIndex()].Variants;
+    return Variants.IsValidIndex(Index) ? Variants[Index].DisplayName : FText::GetEmpty();
+}
+
+FDvtCommandDecision ADvtStaticCarSet::CanStepVariant() const
+{
+    return Selection.CanStepVariant(GetWorld()->GetTimeSeconds(), SwitchCooldownSeconds);
+}
+
+void ADvtStaticCarSet::SelectVariant(int32 Index)
+{
+    if (Selection.SelectVariant(Index, GetWorld()->GetTimeSeconds())) { ApplyVisibility(); }
+}
+
+void ADvtStaticCarSet::StepVariant(int32 Direction)
+{
+    if (Selection.StepVariant(Direction, GetWorld()->GetTimeSeconds(), SwitchCooldownSeconds)) { ApplyVisibility(); }
+}
+
+void ADvtStaticCarSet::NextVariant() { StepVariant(1); }
+void ADvtStaticCarSet::PreviousVariant() { StepVariant(-1); }

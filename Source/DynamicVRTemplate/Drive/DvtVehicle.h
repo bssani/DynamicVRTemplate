@@ -60,11 +60,11 @@ public:
     UFUNCTION(BlueprintCallable, Category="Cars")
     virtual void PreviousCar() override;
     UFUNCTION(BlueprintCallable, Category="Cars")
-    void SelectVariant(int32 Index);
+    virtual void SelectVariant(int32 Index) override;
     UFUNCTION(BlueprintCallable, Category="Cars")
-    void NextVariant();
+    virtual void NextVariant() override;
     UFUNCTION(BlueprintCallable, Category="Cars")
-    void PreviousVariant();
+    virtual void PreviousVariant() override;
     UFUNCTION(BlueprintPure, Category="Cars")
     virtual int32 GetCarIndex() const override { return Selection.CarIndex; }
     UFUNCTION(BlueprintPure, Category="Cars")
@@ -72,18 +72,18 @@ public:
     UFUNCTION(BlueprintPure, Category="Cars")
     virtual FText GetCarName() const override;
     UFUNCTION(BlueprintPure, Category="Cars")
-    int32 GetVariantIndex() const { return Selection.VariantIndex; }
+    virtual int32 GetVariantIndex() const override { return Selection.VariantIndex; }
     UFUNCTION(BlueprintPure, Category="Cars")
-    int32 GetVariantCount() const { return Selection.VariantCount(); }
+    virtual int32 GetVariantCount() const override { return Selection.VariantCount(); }
     UFUNCTION(BlueprintPure, Category="Cars")
-    FText GetVariantName() const;
+    virtual FText GetVariantName() const override;
 
     virtual FDvtCommandDecision CanSelectCar(int32 Index) const override { return Selection.CanSelectCar(Index); }
-    FDvtCommandDecision CanSelectVariant(int32 Index) const { return Selection.CanSelectVariant(Index); }
+    virtual FDvtCommandDecision CanSelectVariant(int32 Index) const override { return Selection.CanSelectVariant(Index); }
     virtual FDvtCommandDecision CanStepCar() const override { return Selection.CanStepCar(ReadSwitchTimeSeconds(), SwitchCooldownSeconds); }
-    FDvtCommandDecision CanStepVariant() const { return Selection.CanStepVariant(ReadSwitchTimeSeconds(), SwitchCooldownSeconds); }
+    virtual FDvtCommandDecision CanStepVariant() const override { return Selection.CanStepVariant(ReadSwitchTimeSeconds(), SwitchCooldownSeconds); }
     virtual FText GetCarNameAt(int32 Index) const override;
-    FText GetVariantNameAt(int32 Index) const;
+    virtual FText GetVariantNameAt(int32 Index) const override;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Drive")
     TObjectPtr<USceneComponent> DriverOrigin;

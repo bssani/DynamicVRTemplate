@@ -24,9 +24,9 @@ FDvtCommandDecision DvtOperator::Evaluate(const ADvtPlayerController* Controller
     switch (Button.Command)
     {
     case ECommand::PreviousCar: case ECommand::NextCar: return Selection->CanStepCar();
-    case ECommand::PreviousVariant: case ECommand::NextVariant: return IsValid(Vehicle) ? Vehicle->CanStepVariant() : NoVehicle;
+    case ECommand::PreviousVariant: case ECommand::NextVariant: return Selection->CanStepVariant();
     case ECommand::SelectCar: return Selection->CanSelectCar(Button.Index);
-    case ECommand::SelectVariant: return IsValid(Vehicle) ? Vehicle->CanSelectVariant(Button.Index) : NoVehicle;
+    case ECommand::SelectVariant: return Selection->CanSelectVariant(Button.Index);
     case ECommand::Drive: return IsValid(Vehicle) ? Vehicle->CanDrive() : NoVehicle;
     case ECommand::Park: return IsValid(Vehicle) ? Vehicle->CanPark() : NoVehicle;
     case ECommand::Reset: return Controller->CanResetVehicle();
@@ -127,10 +127,9 @@ FStatus DvtOperator::ReadStatus(const ADvtPlayerController* Controller)
     if (IsValid(Vehicle))
     {
         Status.DriveState = Vehicle->IsParked() ? TEXT("Parked") : TEXT("Driving");
-        Status.Variant = Vehicle->GetVariantCount() == 0 ? TEXT("No variants") : FString::Printf(TEXT("%s (%d/%d)"),
-            *Name(Vehicle->GetVariantName(), TEXT("Variant"), Vehicle->GetVariantIndex()), Vehicle->GetVariantIndex()+1, Vehicle->GetVariantCount());
     }
-    else { Status.Variant.Reset(); }
+    Status.Variant = Selection->GetVariantCount() == 0 ? TEXT("No variants") : FString::Printf(TEXT("%s (%d/%d)"),
+        *Name(Selection->GetVariantName(), TEXT("Variant"), Selection->GetVariantIndex()), Selection->GetVariantIndex()+1, Selection->GetVariantCount());
     const auto* Alignment = Controller->GetAlignment();
     Status.bApplied = IsValid(Alignment) && Alignment->State == EVRCalAlignmentState::Applied;
     Status.bNeedsCheck = IsValid(Alignment) && Alignment->State == EVRCalAlignmentState::NeedsCheck;

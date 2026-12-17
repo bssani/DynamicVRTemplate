@@ -1,6 +1,6 @@
 #include "Spectator/DvtSpectatorModel.h"
 #include "Cars/DvtCarSelection.h"
-#include "Drive/DvtVehicle.h"
+#include "GameFramework/Actor.h"
 
 bool DvtSpectator::FLayout::Update(FIntPoint WindowSize, float EyeAspect, float MinPanelWidth)
 {
@@ -37,14 +37,13 @@ DvtSpectator::FPanel DvtSpectator::ReadPanel(const AActor& Source)
     {
         Panel.Car = FText::Format(NSLOCTEXT("DvtSpectator","CarFallback","Car {0}"),FText::AsNumber(Selection->GetCarIndex()+1));
     }
-    const auto* Vehicle = Cast<ADvtVehicle>(&Source);
-    Panel.bShowVariant = Vehicle && Vehicle->GetVariantCount() > 0;
+    Panel.bShowVariant = Selection->GetVariantCount() > 0;
     if (Panel.bShowVariant)
     {
-        Panel.Variant = Vehicle->GetVariantName();
+        Panel.Variant = Selection->GetVariantName();
         if (Panel.Variant.IsEmpty())
         {
-            Panel.Variant = FText::Format(NSLOCTEXT("DvtSpectator","VariantFallback","Variant {0}"),FText::AsNumber(Vehicle->GetVariantIndex()+1));
+            Panel.Variant = FText::Format(NSLOCTEXT("DvtSpectator","VariantFallback","Variant {0}"),FText::AsNumber(Selection->GetVariantIndex()+1));
         }
     }
     return Panel;
